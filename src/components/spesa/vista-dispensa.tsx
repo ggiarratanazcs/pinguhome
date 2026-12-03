@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as TastoReact } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeftRight, ChevronDown, Minus, Plus, ShoppingCart, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, Minus, Plus, ShoppingCart, SlidersHorizontal, Trash2, X } from "lucide-react";
 import type { Dispensa, Lista } from "@/lib/database.types";
 import { indovinaReparto, interpretaVoce, nomeArticolo, posizioneDaReparto, POSIZIONI, postiAttivi, postoAttivo, UNITA, type Posto } from "@/lib/spesa";
 import { Pulsante } from "@/components/ui";
@@ -299,6 +299,52 @@ function ConfiguraLuoghi({
 
 /* ---------- Riga ---------- */
 
+/** Carrello della riga: al tocco un piccolo segno di spunta conferma che è finito in lista */
+function TastoRicompra({ nome, onRicompra }: { nome: string; onRicompra: () => void }) {
+  const [fatto, setFatto] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  return (
+    <button
+      onClick={() => {
+        if (fatto) return;
+        onRicompra();
+        setFatto(true);
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setFatto(false), 1400);
+      }}
+      className={cn(
+        "anello-focus relative grid size-9 place-items-center rounded-full transition-colors duration-200",
+        fatto ? "bg-becco-tenue text-becco-scuro" : "text-tenue hover:bg-becco-tenue hover:text-becco-scuro",
+      )}
+      aria-label={`Rimetti ${nome} in lista`}
+      title="Rimetti in lista"
+    >
+      {fatto ? (
+        <motion.span
+          aria-hidden
+          initial={{ scale: 0.6, opacity: 0.6 }}
+          animate={{ scale: 1.6, opacity: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="absolute inset-0 rounded-full ring-2 ring-becco"
+        />
+      ) : null}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={fatto ? "fatto" : "carrello"}
+          initial={{ scale: 0.4, opacity: 0, y: fatto ? 4 : 0 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.4, opacity: 0, y: fatto ? 0 : -6 }}
+          transition={{ type: "spring", stiffness: 600, damping: 26 }}
+          className="grid place-items-center"
+        >
+          {fatto ? <Check className="size-4" strokeWidth={3} /> : <ShoppingCart className="size-4" />}
+        </motion.span>
+      </AnimatePresence>
+    </button>
+  );
+}
+
 function RigaDispensa({
   riga,
   azioni,
@@ -354,14 +400,7 @@ function RigaDispensa({
               <ArrowLeftRight className="size-4" />
             </button>
           ) : null}
-          <button
-            onClick={onRicompra}
-            className="anello-focus grid size-9 place-items-center rounded-full text-tenue hover:bg-becco-tenue hover:text-becco-scuro"
-            aria-label={`Rimetti ${riga.nome} in lista`}
-            title="Rimetti in lista"
-          >
-            <ShoppingCart className="size-4" />
-          </button>
+          <TastoRicompra nome={riga.nome} onRicompra={onRicompra} />
           <button
             onClick={() => azioni.eliminaDispensa(riga)}
             className="anello-focus grid size-9 place-items-center rounded-full text-tenue hover:bg-pericolo-tenue hover:text-pericolo"
