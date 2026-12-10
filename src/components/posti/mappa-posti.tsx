@@ -27,7 +27,7 @@ function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
 }
 
 /**
- * Mappa di OpenStreetMap (stile CARTO Voyager, simile a Google Maps) con un segnaposto per posto:
+ * Mappa di OpenStreetMap con un segnaposto per posto:
  * verde con stella = ci siete stati, blu con cuore = da provare.
  */
 export function MappaPosti({
@@ -67,10 +67,10 @@ export function MappaPosti({
       if (!vivo || !box.current || mappa.current) return;
       lib.current = L;
       const m = L.map(box.current, { zoomControl: false, attributionControl: true }).setView(ITALIA, 5);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      // Mappa standard di OpenStreetMap: gratuita, senza chiave (CARTO ora chiede una chiave)
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        subdomains: "abcd",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(m);
       L.control.zoom({ position: "bottomright" }).addTo(m);
       m.on("click", () => scegli.current(null));
