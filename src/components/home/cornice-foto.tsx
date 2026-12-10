@@ -59,7 +59,7 @@ export function CorniceFoto({
     <div
       className={cn(
         // Su telefono la foto va da bordo a bordo e passa sotto la testata; su schermo grande resta un riquadro
-        "relative -mx-4 h-[calc(340px+env(safe-area-inset-top))] overflow-hidden bg-dorso md:-mx-12",
+        "foto-home relative -mx-4 overflow-hidden bg-dorso md:-mx-12",
         "lg:mx-0 lg:h-[380px] lg:max-w-none lg:rounded-[28px]",
       )}
     >

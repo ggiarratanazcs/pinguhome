@@ -304,3 +304,14 @@ body {
 .leaflet-container { font-family: inherit; background: #eef0ea; }
 .leaflet-control-zoom { border: 0 !important; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.3) !important; border-radius: 14px !important; overflow: hidden; }
 .leaflet-control-zoom a { width: 36px !important; height: 36px !important; line-height: 36px !important; }
+
+/* Home sul telefono: la foto si accorcia sui telefoni bassi, così tutta la Home entra nello schermo senza scorrere */
+.foto-home {
+  height: calc(clamp(200px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--resto-home, 430px), 340px) + env(safe-area-inset-top));
+}
+@media (min-width: 768px) {
+  .foto-home { height: calc(340px + env(safe-area-inset-top)); }
+}
+@media (min-width: 1024px) {
+  .foto-home { height: 380px; }
+}

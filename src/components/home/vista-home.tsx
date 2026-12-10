@@ -107,9 +107,10 @@ function AccessoWallet({ carte }: { carte: DatiHome["carte"] }) {
   return (
     <Link
       href="/wallet"
-      className="anello-focus mt-3 flex max-w-3xl items-center gap-4 rounded-[20px] bg-superficie-2 py-3 pl-4 pr-3 transition hover:bg-superficie-3 active:scale-[0.99] md:mt-6 lg:mt-0 lg:rounded-[24px]"
+      className="anello-focus flex min-w-0 items-center gap-2.5 rounded-[20px] bg-superficie-2 py-2.5 pl-2.5 pr-2 transition hover:bg-superficie-3 active:scale-[0.99] md:gap-4 md:py-3 md:pl-4 md:pr-3 lg:rounded-[24px]"
     >
-      <span className="relative h-14 w-24 shrink-0">
+      <span className="relative h-11 w-[3.75rem] shrink-0 md:h-14 md:w-24">
+        <span className="absolute left-0 top-0 h-14 w-24 origin-top-left scale-[0.62] md:scale-100">
         {prime.length ? (
           prime.map((c, k) => (
             <motion.span
@@ -128,12 +129,13 @@ function AccessoWallet({ carte }: { carte: DatiHome["carte"] }) {
             <Tessera negozio="wallet" colore="#5b5fa3" piccola />
           </span>
         )}
+        </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="titolo block text-[1.0625rem]">wallet</span>
-        <span className="block text-[0.75rem] text-tenue">{carte.length === 1 ? "1 carta" : `${carte.length} carte`}</span>
+        <span className="titolo block text-[1rem] md:text-[1.0625rem]">wallet</span>
+        <span className="block truncate text-[0.75rem] text-tenue">{carte.length === 1 ? "1 carta" : `${carte.length} carte`}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-tenue" />
+      <ChevronRight className="hidden size-5 shrink-0 text-tenue md:block" />
     </Link>
   );
 }
@@ -143,16 +145,16 @@ function AccessoPosti({ posti }: { posti: DatiHome["posti"] }) {
   return (
     <Link
       href="/posti"
-      className="anello-focus mt-3 flex max-w-3xl items-center gap-4 rounded-[20px] bg-superficie-2 py-3 pl-4 pr-3 transition hover:bg-superficie-3 active:scale-[0.99] lg:mt-0 lg:rounded-[24px]"
+      className="anello-focus flex min-w-0 items-center gap-2.5 rounded-[20px] bg-superficie-2 py-2.5 pl-2.5 pr-2 transition hover:bg-superficie-3 active:scale-[0.99] md:gap-4 md:py-3 md:pl-4 md:pr-3 lg:rounded-[24px]"
     >
-      <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-[14px] bg-[#eef0ea]">
+      <span className="relative h-11 w-[3.75rem] shrink-0 overflow-hidden rounded-[12px] bg-[#eef0ea] md:h-14 md:w-24 md:rounded-[14px]">
         <span className="absolute inset-x-0 top-[55%] h-[5px] -rotate-6 bg-white" />
         <span className="absolute inset-y-0 left-[38%] w-[5px] rotate-6 bg-white" />
         <span className="absolute -bottom-3 -right-3 size-10 rounded-full bg-[#aad3df]" />
         {[
-          { x: 18, y: 10, c: "var(--eco)", d: 0.15 },
-          { x: 52, y: 4, c: "#2f6fe0", d: 0.22 },
-          { x: 66, y: 22, c: "var(--eco)", d: 0.29 },
+          { x: "14%", y: "18%", c: "var(--eco)", d: 0.15 },
+          { x: "50%", y: "6%", c: "#2f6fe0", d: 0.22 },
+          { x: "64%", y: "40%", c: "var(--eco)", d: 0.29 },
         ].map((p, k) => (
           <motion.span
             key={k}
@@ -165,12 +167,12 @@ function AccessoPosti({ posti }: { posti: DatiHome["posti"] }) {
         ))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="titolo block text-[1.0625rem]">posti</span>
-        <span className="block text-[0.75rem] text-tenue">
+        <span className="titolo block text-[1rem] md:text-[1.0625rem]">posti</span>
+        <span className="block text-[0.75rem] leading-tight text-tenue">
           {totale ? `${posti.stati} stati · ${posti.provare} da provare` : "ristoranti e locali"}
         </span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-tenue" />
+      <ChevronRight className="hidden size-5 shrink-0 text-tenue md:block" />
     </Link>
   );
 }
@@ -341,8 +343,11 @@ export function VistaHome({ dati }: { dati: DatiHome }) {
         </div>
         <div className="lg:flex lg:flex-col lg:gap-4">
           <ObiettiviHome obiettivi={dati.obiettivi} nascoste={nascoste} />
-          <AccessoWallet carte={dati.carte} />
-          <AccessoPosti posti={dati.posti} />
+          {/* Telefono: Wallet e Posti affiancati, così la Home sta tutta nello schermo */}
+          <div className="mt-3 grid max-w-3xl grid-cols-2 gap-3 md:mt-6 lg:mt-0 lg:flex lg:flex-col lg:gap-4">
+            <AccessoWallet carte={dati.carte} />
+            <AccessoPosti posti={dati.posti} />
+          </div>
         </div>
         </div>
         </div>
