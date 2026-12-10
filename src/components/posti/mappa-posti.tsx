@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Map as MappaLeaflet, Marker } from "leaflet";
+import "leaflet/dist/leaflet.css";
+import type { Locale } from "@/lib/database.types";
+import type { StatoPosto } from "@/lib/posti";
+
+export type PuntoMappa = Locale & { stato: StatoPosto };
+
+const ITALIA: [number, number] = [42.5, 12.5];
+
+function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
+  const colore = p.stato === "stati" ? "var(--eco)" : "#2f6fe0";
+  const simbolo =
+    p.stato === "stati"
+      ? '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#fff"/>'
+      : '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z" fill="#fff"/>';
+  const lato = scelto ? 42 : 32;
+  const nome = scelto ? `<span class="pin-nome">${p.nome.replace(/[<>&]/g, "")}</span>` : "";
+  return L.divIcon({
+    className: "pin-posto",
+    iconSize: [lato, lato],
+    iconAnchor: [lato / 2, lato],
+    html: `<div class="pin-goccia${scelto ? " pin-scelto" : ""}" style="--c:${colore};width:${lato}px;height:${lato}px"><svg viewBox="0 0 24 24" width="${lato * 0.5}" height="${lato * 0.5}">${simbolo}</svg></div>${nome}`,
+  });
+}
+
+/**
+ * Mappa di OpenStreetMap (stile CARTO Voyager, simile a Google Maps) con un segnaposto per posto:
+ * verde con stella = ci siete stati, blu con cuore = da provare.
+ */
+export function MappaPosti({
+  punti,
+  scelto,
+  onScegli,
+  onSposta,
+  scostamento = 0,
+  className,
+}: {
+  punti: PuntoMappa[];
+  scelto: string | null;
+  onScegli: (id: string | null) => void;
+  /** Centro della mappa quando si muove (per cercare vicino) */
+  onSposta?: (c: { lat: number; lng: number }) => void;
+  /** Px a destra del centro dove mettere il posto scelto (su PC la scheda copre la parte destra) */
+  scostamento?: number;
+  className?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const mappa = useRef<MappaLeaflet | null>(null);
+  const lib = useRef<typeof import("leaflet") | null>(null);
+  const segnaposti = useRef(new Map<string, Marker>());
+  const prima = useRef(true);
+  const [versione, setVersione] = useState(0);
+  const scegli = useRef(onScegli);
+  const sposta = useRef(onSposta);
+  useEffect(() => {
+    scegli.current = onScegli;
+    sposta.current = onSposta;
+  });
+
+  // Mappa creata una volta sola
+  useEffect(() => {
+    let vivo = true;
+    import("leaflet").then((L) => {
+      if (!vivo || !box.current || mappa.current) return;
+      lib.current = L;
+      const m = L.map(box.current, { zoomControl: false, attributionControl: true }).setView(ITALIA, 5);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 19,
+        subdomains: "abcd",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      }).addTo(m);
+      L.control.zoom({ position: "bottomright" }).addTo(m);
+      m.on("click", () => scegli.current(null));
+      m.on("moveend", () => {
+        const c = m.getCenter();
+        sposta.current?.({ lat: c.lat, lng: c.lng });
+      });
+      mappa.current = m;
+      // Le dimensioni del contenitore possono arrivare dopo
+      setTimeout(() => m.invalidateSize(), 120);
+      setVersione((v) => v + 1);
+    });
+    const pins = segnaposti.current;
+    const osserva = new ResizeObserver(() => mappa.current?.invalidateSize());
+    if (box.current) osserva.observe(box.current);
+    return () => {
+      vivo = false;
+      osserva.disconnect();
+      mappa.current?.remove();
+      mappa.current = null;
+      pins.clear();
+    };
+  }, []);
+
+  // Segnaposti allineati ai posti
+  useEffect(() => {
+    const L = lib.current;
+    const m = mappa.current;
+    if (!L || !m) return;
+    const attuali = segnaposti.current;
+    for (const [id, mk] of attuali) {
+      if (!punti.some((p) => p.id === id)) {
+        mk.remove();
+        attuali.delete(id);
+      }
+    }
+    for (const p of punti) {
+      const ic = icona(L, p, p.id === scelto);
+      const gia = attuali.get(p.id);
+      if (gia) {
+        gia.setLatLng([p.lat, p.lng]);
+        gia.setIcon(ic);
+        gia.setZIndexOffset(p.id === scelto ? 1000 : 0);
+      } else {
+        const mk = L.marker([p.lat, p.lng], { icon: ic, title: p.nome, zIndexOffset: p.id === scelto ? 1000 : 0 }).addTo(m);
+        mk.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);
+          scegli.current(p.id);
+        });
+        attuali.set(p.id, mk);
+      }
+    }
+    // La prima volta: tutti i posti in vista
+    if (prima.current && punti.length) {
+      prima.current = false;
+      if (punti.length === 1) m.setView([punti[0].lat, punti[0].lng], 15);
+      else m.fitBounds(L.latLngBounds(punti.map((p) => [p.lat, p.lng] as [number, number])), { padding: [48, 48], maxZoom: 15 });
+    }
+  }, [punti, scelto, versione]);
+
+  // Posto scelto: la mappa ci va sopra
+  useEffect(() => {
+    const m = mappa.current;
+    const p = punti.find((x) => x.id === scelto);
+    if (m && p) {
+      const z = Math.max(m.getZoom(), 15);
+      const punto = m.project([p.lat, p.lng], z).add([scostamento, 0]);
+      m.flyTo(m.unproject(punto, z), z, { duration: 0.6 });
+    }
+    // solo quando cambia il posto scelto
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scelto, versione]);
+
+  return <div ref={box} className={className} />;
+}

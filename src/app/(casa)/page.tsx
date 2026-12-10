@@ -48,7 +48,7 @@ export default async function Home() {
     };
   });
 
-  const [{ data: voci }, { data: liste }, { data: dispensa }, { data: spese }, { data: reparti }, { data: impegni }, { data: conto }, { data: movimenti }, { data: righeFoto }, { data: carte }, { data: obiettivi }, { data: accantonamenti }] = await Promise.all([
+  const [{ data: voci }, { data: liste }, { data: dispensa }, { data: spese }, { data: reparti }, { data: impegni }, { data: conto }, { data: movimenti }, { data: righeFoto }, { data: carte }, { data: obiettivi }, { data: accantonamenti }, { data: luoghiMappa }, { data: visiteMappa }] = await Promise.all([
     supabase.from("voci_lista").select("lista_id, presa, urgente").eq("famiglia_id", f),
     supabase.from("liste").select("id, nome, colore").eq("famiglia_id", f).eq("archiviata", false).order("ordine"),
     supabase.from("dispensa").select("posizione").eq("famiglia_id", f),
@@ -68,7 +68,10 @@ export default async function Home() {
     supabase.from("carte").select("negozio, colore").eq("famiglia_id", f).order("creata_il"),
     supabase.from("obiettivi").select("id, nome, colore, meta").eq("famiglia_id", f).order("creato_il"),
     supabase.from("accantonamenti").select("obiettivo_id, importo").eq("famiglia_id", f),
+    supabase.from("posti").select("id").eq("famiglia_id", f),
+    supabase.from("visite").select("posto_id").eq("famiglia_id", f),
   ]);
+  const conVisite = new Set((visiteMappa ?? []).map((v) => v.posto_id));
   // Foto della cornice: ordine casuale a ogni apertura, con link temporanei
   const elencoFoto = mescola(righeFoto ?? []);
   const firmati = elencoFoto.length ? (await supabase.storage.from("foto").createSignedUrls(elencoFoto.map((x) => x.path), 60 * 60 * 12)).data ?? [] : [];
@@ -139,6 +142,10 @@ export default async function Home() {
         carte: carte ?? [],
         prossimi,
         oggi,
+        posti: {
+          stati: (luoghiMappa ?? []).filter((p) => conVisite.has(p.id)).length,
+          provare: (luoghiMappa ?? []).filter((p) => !conVisite.has(p.id)).length,
+        },
         obiettivi: (obiettivi ?? []).map((o) => ({
           id: o.id,
           nome: o.nome,

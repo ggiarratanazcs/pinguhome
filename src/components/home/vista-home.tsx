@@ -31,6 +31,8 @@ export type DatiHome = {
   cornice: "scorrimento" | "polaroid";
   /** Le carte del Wallet (per il ventaglio dell'accesso rapido) */
   carte: { negozio: string; colore: string }[];
+  /** Posti: quanti ci siete stati e quanti da provare */
+  posti: { stati: number; provare: number };
   /** Su PC, accanto alla foto: gli impegni di oggi e domani */
   prossimi: { id: string; titolo: string; data: string; ora: string | null; categoria: string }[];
   oggi: string;
@@ -130,6 +132,43 @@ function AccessoWallet({ carte }: { carte: DatiHome["carte"] }) {
       <span className="min-w-0 flex-1">
         <span className="titolo block text-[1.0625rem]">wallet</span>
         <span className="block text-[0.75rem] text-tenue">{carte.length === 1 ? "1 carta" : `${carte.length} carte`}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-tenue" />
+    </Link>
+  );
+}
+
+function AccessoPosti({ posti }: { posti: DatiHome["posti"] }) {
+  const totale = posti.stati + posti.provare;
+  return (
+    <Link
+      href="/posti"
+      className="anello-focus mt-3 flex max-w-3xl items-center gap-4 rounded-[20px] bg-superficie-2 py-3 pl-4 pr-3 transition hover:bg-superficie-3 active:scale-[0.99] lg:mt-0 lg:rounded-[24px]"
+    >
+      <span className="relative h-14 w-24 shrink-0 overflow-hidden rounded-[14px] bg-[#eef0ea]">
+        <span className="absolute inset-x-0 top-[55%] h-[5px] -rotate-6 bg-white" />
+        <span className="absolute inset-y-0 left-[38%] w-[5px] rotate-6 bg-white" />
+        <span className="absolute -bottom-3 -right-3 size-10 rounded-full bg-[#aad3df]" />
+        {[
+          { x: 18, y: 10, c: "var(--eco)", d: 0.15 },
+          { x: 52, y: 4, c: "#2f6fe0", d: 0.22 },
+          { x: 66, y: 22, c: "var(--eco)", d: 0.29 },
+        ].map((p, k) => (
+          <motion.span
+            key={k}
+            className="absolute size-4 rounded-[50%_50%_50%_0] border-2 border-white shadow"
+            style={{ left: p.x, top: p.y, background: p.c, rotate: -45 }}
+            initial={{ y: -10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: p.d, type: "spring", stiffness: 380, damping: 16 }}
+          />
+        ))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="titolo block text-[1.0625rem]">posti</span>
+        <span className="block text-[0.75rem] text-tenue">
+          {totale ? `${posti.stati} stati · ${posti.provare} da provare` : "ristoranti e locali"}
+        </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-tenue" />
     </Link>
@@ -303,6 +342,7 @@ export function VistaHome({ dati }: { dati: DatiHome }) {
         <div className="lg:flex lg:flex-col lg:gap-4">
           <ObiettiviHome obiettivi={dati.obiettivi} nascoste={nascoste} />
           <AccessoWallet carte={dati.carte} />
+          <AccessoPosti posti={dati.posti} />
         </div>
         </div>
         </div>

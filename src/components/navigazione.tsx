@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CreditCard, House, LogOut, PanelLeft, Settings2, ShoppingBasket, Wallet } from "lucide-react";
+import { CalendarCheck, CreditCard, House, LogOut, MapPinned, PanelLeft, Settings2, ShoppingBasket, Wallet } from "lucide-react";
 import { Mascotte } from "@/components/mascotte";
 import { Marchio } from "@/components/pinguino";
 import { Avatar } from "@/components/ui";
@@ -17,6 +17,7 @@ const VOCI = [
   { href: "/agenda", nome: "Agenda", icona: CalendarCheck, attiva: true, mobile: true },
   // Su telefono il Wallet si apre dalla Home
   { href: "/wallet", nome: "Wallet", icona: CreditCard, attiva: true, mobile: false },
+  { href: "/posti", nome: "Posti", icona: MapPinned, attiva: true, mobile: false },
   { href: "/impostazioni", nome: "Impostazioni", icona: Settings2, attiva: true, mobile: true },
 ] as const;
 
@@ -111,6 +112,7 @@ const TITOLI_MOBILE: [string, string][] = [
   ["/finanze", "finanze"],
   ["/impostazioni", "impostazioni"],
   ["/wallet", "wallet"],
+  ["/posti", "posti"],
 ];
 
 /**

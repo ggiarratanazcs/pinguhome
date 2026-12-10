@@ -17,6 +17,7 @@
     "@zxing/library": "^0.23.0",
     "bwip-js": "^4.11.4",
     "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.59.0",
     "motion": "^14.3.0",
     "next": "16.4.6",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

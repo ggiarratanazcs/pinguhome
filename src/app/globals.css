@@ -285,3 +285,22 @@ body {
     transition-duration: 1ms !important;
   }
 }
+
+/* Posti: segnaposti a goccia sulla mappa */
+.pin-posto { background: none; border: 0; }
+.pin-goccia {
+  display: grid; place-items: center;
+  background: var(--c); border: 2.5px solid #fff; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.35);
+  transition: width 0.2s, height 0.2s;
+}
+.pin-goccia svg { transform: rotate(45deg); }
+.pin-scelto { box-shadow: 0 0 0 5px color-mix(in srgb, var(--becco) 45%, transparent), 0 8px 18px -4px rgba(0, 0, 0, 0.4); }
+.pin-nome {
+  position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%);
+  white-space: nowrap; font: 700 11.5px/1 var(--font-onest, system-ui); color: #1d2340;
+  background: #fff; padding: 4px 7px; border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.leaflet-container { font-family: inherit; background: #eef0ea; }
+.leaflet-control-zoom { border: 0 !important; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.3) !important; border-radius: 14px !important; overflow: hidden; }
+.leaflet-control-zoom a { width: 36px !important; height: 36px !important; line-height: 36px !important; }
