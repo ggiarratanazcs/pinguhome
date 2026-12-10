@@ -37,7 +37,7 @@ const MappaPosti = dynamic(() => import("./mappa-posti").then((m) => m.MappaPost
 });
 
 type Filtro = "tutti" | StatoPosto;
-type Maschera = { tipo: "posto"; posto: Locale | null; vicino?: { lat: number; lng: number } } | { tipo: "visita"; posto: Locale; visita: Visita | null } | null;
+type Maschera = { tipo: "posto"; posto: Locale | null; vicino?: { lat: number; lng: number }; testo?: string } | { tipo: "visita"; posto: Locale; visita: Visita | null } | null;
 
 const FILTRI: { id: Filtro; nome: string }[] = [
   { id: "tutti", nome: "Tutti" },
@@ -336,7 +336,22 @@ export function AppPosti({
               );
             })}
           </ul>
-          {posti.length > 0 && elenco.length === 0 ? <p className="py-8 text-center text-[0.9375rem] text-tenue">Nessun posto.</p> : null}
+          {cerca.trim().length >= 2 && elenco.length === 0 ? (
+            <button
+              onClick={() => setMaschera({ tipo: "posto", posto: null, vicino: centro.current, testo: cerca.trim() })}
+              className="anello-focus mt-2 flex w-full items-center gap-3 rounded-[18px] bg-superficie-2 p-3 text-left transition hover:bg-superficie-3"
+            >
+              <span className="grid size-10 place-items-center rounded-full bg-becco text-su-becco">
+                <Plus className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Aggiungi «{cerca.trim()}»</span>
+                <span className="block text-[0.8125rem] text-tenue">Non è tra i vostri posti: cercalo sulla mappa</span>
+              </span>
+            </button>
+          ) : posti.length > 0 && elenco.length === 0 ? (
+            <p className="py-8 text-center text-[0.9375rem] text-tenue">Nessun posto.</p>
+          ) : null}
         </section>
       </div>
 
@@ -355,6 +370,7 @@ export function AppPosti({
             key="posto"
             posto={maschera.posto}
             vicino={maschera.vicino}
+            testoIniziale={maschera.testo}
             onAnnulla={() => setMaschera(null)}
             onElimina={eliminaPosto}
             onSalva={async (dati, giaStati) => {
@@ -560,18 +576,20 @@ function Foglio({ children, onChiudi, etichetta, largo = false }: { children: Re
 function MascheraPosto({
   posto,
   vicino,
+  testoIniziale,
   onAnnulla,
   onSalva,
   onElimina,
 }: {
   posto: Locale | null;
   vicino?: { lat: number; lng: number };
+  testoIniziale?: string;
   onAnnulla: () => void;
   onSalva: (dati: Omit<Locale, "id" | "famiglia_id" | "creato_il" | "aggiunto_da">, giaStati: boolean) => Promise<void>;
   onElimina: (p: Locale) => void;
 }) {
   const [fase, setFase] = useState<"cerca" | "dati">(posto ? "dati" : "cerca");
-  const [testo, setTesto] = useState("");
+  const [testo, setTesto] = useState(testoIniziale ?? "");
   const [risultati, setRisultati] = useState<Risultato[]>([]);
   const [cercando, setCercando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -618,10 +636,13 @@ function MascheraPosto({
           const dove = await indirizzoDi(letto.lat, letto.lng);
           scegli({ nome: letto.nome ?? "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat: letto.lat, lng: letto.lng, tipo: null });
         } else {
-          setRisultati(await cercaPosti(t, vicino, ctrl.signal));
+          const trovati = await cercaPosti(t, vicino, ctrl.signal);
+          setRisultati(trovati);
+          if (!trovati.length) setErrore("Non lo trovo: prova ad aggiungere la città, oppure usa «Sono qui» o il link di Google Maps.");
         }
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setErrore("Non riesco a leggere questo link: prova a cercare il nome.");
+        if ((e as Error).name !== "AbortError")
+          setErrore(eLinkGoogle(t) ? "Non riesco a leggere questo link: prova a cercare il nome." : "La ricerca non risponde, riprova tra poco.");
       } finally {
         setCercando(false);
       }

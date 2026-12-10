@@ -41,44 +41,24 @@ export function linkPortami(p: Pick<Locale, "lat" | "lng" | "nome">) {
 
 export type Risultato = { nome: string; indirizzo: string | null; citta: string | null; lat: number; lng: number; tipo: string | null };
 
-type FeaturePhoton = {
-  geometry: { coordinates: [number, number] };
-  properties: { name?: string; street?: string; housenumber?: string; city?: string; town?: string; village?: string; county?: string; osm_value?: string; country?: string };
-};
-
-function daPhoton(f: FeaturePhoton): Risultato {
-  const p = f.properties;
-  const via = p.street ? `${p.street}${p.housenumber ? ` ${p.housenumber}` : ""}` : null;
-  return {
-    nome: p.name ?? via ?? "",
-    indirizzo: via,
-    citta: p.city ?? p.town ?? p.village ?? p.county ?? null,
-    lat: f.geometry.coordinates[1],
-    lng: f.geometry.coordinates[0],
-    tipo: p.osm_value ?? null,
-  };
-}
-
-/** Ricerca su OpenStreetMap (Photon), vicino a dove si sta guardando la mappa */
+/** Ricerca su OpenStreetMap passando dal nostro server (più affidabile dal telefono) */
 export async function cercaPosti(testo: string, vicino?: { lat: number; lng: number }, segnale?: AbortSignal): Promise<Risultato[]> {
-  const q = new URLSearchParams({ q: testo, limit: "8" });
+  const q = new URLSearchParams({ q: testo });
   if (vicino) {
     q.set("lat", String(vicino.lat));
-    q.set("lon", String(vicino.lng));
+    q.set("lng", String(vicino.lng));
   }
-  const r = await fetch(`https://photon.komoot.io/api/?${q}`, { signal: segnale });
-  if (!r.ok) return [];
-  const j = (await r.json()) as { features?: FeaturePhoton[] };
-  return (j.features ?? []).map(daPhoton).filter((x) => x.nome);
+  const r = await fetch(`/api/posti/cerca?${q}`, { signal: segnale });
+  if (!r.ok) throw new Error("ricerca");
+  return ((await r.json()) as { risultati?: Risultato[] }).risultati ?? [];
 }
 
 /** Indirizzo del punto (per «Sono qui» e per i link di Google Maps senza nome) */
 export async function indirizzoDi(lat: number, lng: number): Promise<Risultato | null> {
   try {
-    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&limit=1`);
+    const r = await fetch(`/api/posti/cerca?lat=${lat}&lng=${lng}`);
     if (!r.ok) return null;
-    const j = (await r.json()) as { features?: FeaturePhoton[] };
-    return j.features?.[0] ? { ...daPhoton(j.features[0]), lat, lng } : null;
+    return ((await r.json()) as { risultato?: Risultato | null }).risultato ?? null;
   } catch {
     return null;
   }
