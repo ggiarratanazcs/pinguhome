@@ -240,7 +240,7 @@ export function AppPosti({
       {/* Telefono: Posti occupa lo schermo tra la testata e il fondo, come un'app: la pagina non scorre,
           scorre solo la lista (così niente finisce sopra la barra blu) */}
       <div className="fixed inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 bg-superficie lg:static lg:z-auto lg:bg-transparent">
-      {!desktop ? <CercaAggiungi {...propsCerca} grande className="absolute inset-x-3 top-3 z-[700]" /> : null}
+      {!desktop ? <CercaAggiungi {...propsCerca} grande compatto className="absolute inset-x-3 top-3 z-[700]" /> : null}
       <div className="flex h-full flex-col lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Mappa */}
         <div
@@ -658,6 +658,7 @@ function CercaAggiungi({
   onMio,
   onNuovo,
   grande = false,
+  compatto = false,
   className,
 }: {
   valore: string;
@@ -668,13 +669,24 @@ function CercaAggiungi({
   onNuovo: (r: Risultato) => void;
   /** Telefono: più alto e con ombra sopra la mappa */
   grande?: boolean;
+  /** Telefono: chiuso è solo un cerchio con la lente, si apre toccandolo */
+  compatto?: boolean;
   className?: string;
 }) {
   const [aperto, setAperto] = useState(false);
+  const [espanso, setEspanso] = useState(!compatto);
   const [risultati, setRisultati] = useState<Risultato[]>([]);
   const [cercando, setCercando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const valoreRef = useRef(valore);
+  useEffect(() => {
+    valoreRef.current = valore;
+  });
+  const chiudiTutto = () => {
+    setAperto(false);
+    if (compatto) setEspanso(false);
+  };
   const t = valore.trim();
 
   const miei = t.length >= 2 ? posti.filter((p) => [p.nome, p.citta, p.cucina].some((x) => x?.toLowerCase().includes(t.toLowerCase()))).slice(0, 4) : [];
@@ -682,7 +694,11 @@ function CercaAggiungi({
   // Si chiude toccando fuori
   useEffect(() => {
     if (!aperto) return;
-    const fuori = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setAperto(false);
+    const fuori = (e: PointerEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      setAperto(false);
+      if (compatto && !valoreRef.current.trim()) setEspanso(false);
+    };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setAperto(false);
     document.addEventListener("pointerdown", fuori);
     window.addEventListener("keydown", esc);
@@ -690,7 +706,7 @@ function CercaAggiungi({
       document.removeEventListener("pointerdown", fuori);
       window.removeEventListener("keydown", esc);
     };
-  }, [aperto]);
+  }, [aperto, compatto]);
 
   async function daLink(testo: string, segnale?: AbortSignal) {
     let url = testo;
@@ -701,7 +717,7 @@ function CercaAggiungi({
     const letto = leggiLinkGoogle(url);
     if (!letto) throw new Error("link");
     const dove = await indirizzoDi(letto.lat, letto.lng);
-    setAperto(false);
+    chiudiTutto();
     onValore("");
     onNuovo({ nome: letto.nome ?? "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat: letto.lat, lng: letto.lng, tipo: null });
   }
@@ -739,7 +755,7 @@ function CercaAggiungi({
         const { latitude: lat, longitude: lng } = pos.coords;
         const dove = await indirizzoDi(lat, lng);
         setCercando(false);
-        setAperto(false);
+        chiudiTutto();
         onNuovo({ nome: "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat, lng, tipo: null });
       },
       () => {
@@ -766,8 +782,34 @@ function CercaAggiungi({
 
   const nuovi = t.length >= 3 && !eLinkGoogle(t) ? risultati : [];
 
+  if (!espanso) {
+    return (
+      <div className={cn("pointer-events-none flex justify-end", className)}>
+        <motion.button
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          onClick={() => {
+            setEspanso(true);
+            setAperto(true);
+          }}
+          aria-label="Cerca o aggiungi un posto"
+          className="anello-focus pointer-events-auto grid size-12 place-items-center rounded-full bg-superficie text-inchiostro shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)] active:scale-95"
+        >
+          <Search className="size-5" strokeWidth={2.2} />
+        </motion.button>
+      </div>
+    );
+  }
+
   return (
-    <div ref={box} className={cn("relative", className)}>
+    <motion.div
+      ref={box}
+      initial={compatto ? { opacity: 0, scaleX: 0.3 } : false}
+      animate={{ opacity: 1, scaleX: 1 }}
+      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      style={{ originX: 1 }}
+      className={cn("relative", className)}
+    >
       <label
         className={cn(
           "flex items-center gap-2 rounded-full px-4 transition focus-within:ring-2 focus-within:ring-becco",
@@ -782,12 +824,13 @@ function CercaAggiungi({
             setAperto(true);
           }}
           onFocus={() => setAperto(true)}
+          autoFocus={compatto}
           placeholder="Cerca o aggiungi un posto"
           className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-tenue", grande ? "text-[1rem]" : "text-[0.9375rem]")}
         />
         {cercando ? <Loader2 className="size-4 shrink-0 animate-spin text-tenue" /> : null}
-        {valore ? (
-          <button type="button" onClick={() => (onValore(""), setRisultati([]), setErrore(null))} aria-label="Cancella" className="anello-focus grid size-7 shrink-0 place-items-center rounded-full bg-superficie-2 text-tenue hover:text-inchiostro">
+        {valore || compatto ? (
+          <button type="button" onClick={() => (onValore(""), setRisultati([]), setErrore(null), compatto && chiudiTutto())} aria-label="Cancella" className="anello-focus grid size-7 shrink-0 place-items-center rounded-full bg-superficie-2 text-tenue hover:text-inchiostro">
             <X className="size-3.5" />
           </button>
         ) : null}
@@ -808,7 +851,7 @@ function CercaAggiungi({
                 {miei.map((p) => (
                   <button
                     key={p.id}
-                    onClick={() => (setAperto(false), onMio(p.id))}
+                    onClick={() => (chiudiTutto(), onMio(p.id))}
                     className="anello-focus flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-superficie-2"
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-[11px]", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}>
@@ -829,7 +872,7 @@ function CercaAggiungi({
                 {nuovi.map((r, i) => (
                   <button
                     key={`${r.lat},${r.lng},${i}`}
-                    onClick={() => (setAperto(false), onValore(""), onNuovo(r))}
+                    onClick={() => (chiudiTutto(), onValore(""), onNuovo(r))}
                     className="anello-focus flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-superficie-2"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-superficie-2 text-tenue">
@@ -863,7 +906,7 @@ function CercaAggiungi({
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
 
