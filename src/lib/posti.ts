@@ -3,6 +3,11 @@ import type { Locale, Visita } from "@/lib/database.types";
 /** Tipi di cucina proposti (si può scrivere anche altro) */
 export const CUCINE = ["Pizza", "Trattoria", "Pesce", "Carne", "Sushi", "Giapponese", "Cinese", "Etnico", "Street food", "Hamburger", "Vegetariano", "Bar", "Gelateria", "Pasticceria", "Vino"] as const;
 
+/** Generi proposti per i posti da visitare */
+export const GENERI = ["Museo", "Monumento", "Chiesa", "Borgo", "Città", "Natura", "Spiaggia", "Parco", "Panorama", "Mostra", "Mercato", "Negozio"] as const;
+
+export type TipoPosto = "mangiare" | "visitare";
+
 export type StatoPosto = "stati" | "provare";
 
 export function statoPosto(id: string, visite: Visita[]): StatoPosto {

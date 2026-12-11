@@ -263,6 +263,8 @@ export type Locale = {
   nome: string;
   note: string | null;
   prezzo: number | null;
+  /** Dove mangiare o da visitare */
+  tipo: "mangiare" | "visitare";
 };
 
 /** Una volta che ci siete stati: voti è { "<id persona>": 1..5 } */
@@ -308,7 +310,7 @@ export type Database = {
       obiettivi: Tabella<Obiettivo, Opz<Obiettivo, "automatico" | "colore" | "creato_da" | "creato_il" | "di_chi" | "giorno_auto" | "icona" | "id" | "quota_auto" | "scadenza">>;
       accantonamenti: Tabella<Accantonamento, Opz<Accantonamento, "automatico" | "chi" | "creato_il" | "data" | "id">>;
       documenti: Tabella<Documento, Opz<Documento, "caricato_da" | "categoria" | "creato_il" | "dimensione" | "id" | "impegno_id" | "note" | "scadenza">>;
-      posti: Tabella<Locale, Opz<Locale, "aggiunto_da" | "citta" | "creato_il" | "cucina" | "id" | "indirizzo" | "note" | "prezzo">>;
+      posti: Tabella<Locale, Opz<Locale, "aggiunto_da" | "citta" | "creato_il" | "cucina" | "id" | "indirizzo" | "note" | "prezzo" | "tipo">>;
       visite: Tabella<Visita, Opz<Visita, "cosa" | "creata_da" | "creata_il" | "data" | "foto_path" | "id" | "note" | "voti">>;
       budget: Tabella<Budget, Opz<Budget, "aggiornato_il">>;
       carte: Tabella<Carta, Opz<Carta, "colore" | "creata_da" | "creata_il" | "foto_path" | "formato" | "id" | "titolare">>;

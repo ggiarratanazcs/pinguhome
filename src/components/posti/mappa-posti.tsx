@@ -12,8 +12,11 @@ const ITALIA: [number, number] = [42.5, 12.5];
 
 function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
   const colore = p.stato === "stati" ? "var(--eco)" : "#2f6fe0";
+  // Da visitare: una bandierina; dove mangiare: stella (stati) o cuore (da provare)
   const simbolo =
-    p.stato === "stati"
+    p.tipo === "visitare"
+      ? '<path d="M6 21V4h9l1 2h4v9h-6l-1-2H8v8z" fill="#fff"/>'
+      : p.stato === "stati"
       ? '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#fff"/>'
       : '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z" fill="#fff"/>';
   const lato = scelto ? 42 : 32;

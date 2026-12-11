@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Camera, Heart, ImagePlus, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Camera, Flag, Heart, ImagePlus, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale, Visita } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
 import {
   CUCINE,
+  GENERI,
   cercaPosti,
   dataBreve,
   dataLunga,
@@ -22,6 +23,7 @@ import {
   votoBreve,
   type Risultato,
   type StatoPosto,
+  type TipoPosto,
 } from "@/lib/posti";
 import { preparaFile } from "@/lib/scontrini";
 import { useDesktop } from "@/lib/schermo";
@@ -38,6 +40,12 @@ const MappaPosti = dynamic(() => import("./mappa-posti").then((m) => m.MappaPost
 
 type Filtro = "tutti" | StatoPosto;
 type Maschera = { tipo: "posto"; posto: Locale | null; vicino?: { lat: number; lng: number }; testo?: string } | { tipo: "visita"; posto: Locale; visita: Visita | null } | null;
+
+const TIPI: { id: "tutti" | TipoPosto; nome: string }[] = [
+  { id: "tutti", nome: "Tutto" },
+  { id: "mangiare", nome: "Mangiare" },
+  { id: "visitare", nome: "Visitare" },
+];
 
 const FILTRI: { id: Filtro; nome: string }[] = [
   { id: "tutti", nome: "Tutti" },
@@ -86,6 +94,7 @@ export function AppPosti({
   const [posti, setPosti] = useState(iniziali.posti);
   const [visite, setVisite] = useState(iniziali.visite);
   const [filtro, setFiltro] = useState<Filtro>("tutti");
+  const [tipo, setTipo] = useState<"tutti" | TipoPosto>("tutti");
   const [cerca, setCerca] = useState("");
   const [scelto, setScelto] = useState<string | null>(null);
   const [maschera, setMaschera] = useState<Maschera>(null);
@@ -124,9 +133,10 @@ export function AppPosti({
     const ultima = (id: string) => visiteDi(id, visite)[0]?.data ?? "";
     return punti
       .filter((p) => filtro === "tutti" || p.stato === filtro)
+      .filter((p) => tipo === "tutti" || p.tipo === tipo)
       .filter((p) => !t || [p.nome, p.citta, p.cucina, p.indirizzo].some((x) => x?.toLowerCase().includes(t)))
       .sort((a, b) => (ultima(b.id) || b.creato_il).localeCompare(ultima(a.id) || a.creato_il));
-  }, [punti, visite, filtro, cerca]);
+  }, [punti, visite, filtro, tipo, cerca]);
 
   const fotoUltime = useMemo(
     () => posti.map((p) => visiteDi(p.id, visite).find((v) => v.foto_path)?.foto_path).filter((x): x is string => Boolean(x)),
@@ -223,7 +233,7 @@ export function AppPosti({
         {/* Mappa */}
         <div className="relative isolate -mx-5 h-[54dvh] overflow-hidden md:mx-0 md:rounded-[24px] lg:h-full">
           <MappaPosti
-            punti={punti.filter((p) => filtro === "tutti" || p.stato === filtro)}
+            punti={punti.filter((p) => (filtro === "tutti" || p.stato === filtro) && (tipo === "tutti" || p.tipo === tipo))}
             scelto={scelto}
             onScegli={setScelto}
             onSposta={(c) => (centro.current = c)}
@@ -283,6 +293,23 @@ export function AppPosti({
               ))}
             </div>
           </div>
+          {/* Dove mangiare o da visitare */}
+          <div className="mb-3 flex gap-1.5">
+            {TIPI.map((x) => (
+              <button
+                key={x.id}
+                onClick={() => setTipo(x.id)}
+                aria-pressed={tipo === x.id}
+                className={cn(
+                  "anello-focus flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] transition",
+                  tipo === x.id ? "bg-dorso font-semibold text-su-dorso" : "bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3",
+                )}
+              >
+                {x.id === "mangiare" ? <Utensils className="size-3.5" /> : x.id === "visitare" ? <Flag className="size-3.5" /> : null}
+                {x.nome}
+              </button>
+            ))}
+          </div>
           <ul className="flex flex-col gap-1">
             {elenco.map((p) => {
               const vs = visiteDi(p.id, visite);
@@ -304,6 +331,8 @@ export function AppPosti({
                       {f ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={f} alt="" className="size-full object-cover" />
+                      ) : p.tipo === "visitare" ? (
+                        <Flag className="size-5 fill-current" />
                       ) : p.stato === "stati" ? (
                         <Star className="size-5 fill-current" />
                       ) : (
@@ -314,7 +343,7 @@ export function AppPosti({
                       <span className="block truncate font-semibold">{p.nome}</span>
                       <span className="block truncate text-[0.8125rem] text-tenue">{[p.cucina, p.citta, p.prezzo ? "€".repeat(p.prezzo) : null].filter(Boolean).join(" · ")}</span>
                       <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}>
-                        {p.stato === "stati" ? "stati" : "da provare"}
+                        {p.stato === "stati" ? "stati" : p.tipo === "visitare" ? "da visitare" : "da provare"}
                       </span>
                     </span>
                     <span className="shrink-0 text-right text-[0.75rem] text-tenue">
@@ -371,6 +400,7 @@ export function AppPosti({
             posto={maschera.posto}
             vicino={maschera.vicino}
             testoIniziale={maschera.testo}
+            tipoIniziale={tipo === "tutti" ? undefined : tipo}
             onAnnulla={() => setMaschera(null)}
             onElimina={eliminaPosto}
             onSalva={async (dati, giaStati) => {
@@ -577,6 +607,7 @@ function MascheraPosto({
   posto,
   vicino,
   testoIniziale,
+  tipoIniziale,
   onAnnulla,
   onSalva,
   onElimina,
@@ -584,6 +615,7 @@ function MascheraPosto({
   posto: Locale | null;
   vicino?: { lat: number; lng: number };
   testoIniziale?: string;
+  tipoIniziale?: TipoPosto;
   onAnnulla: () => void;
   onSalva: (dati: Omit<Locale, "id" | "famiglia_id" | "creato_il" | "aggiunto_da">, giaStati: boolean) => Promise<void>;
   onElimina: (p: Locale) => void;
@@ -597,6 +629,7 @@ function MascheraPosto({
   const [indirizzo, setIndirizzo] = useState(posto?.indirizzo ?? "");
   const [citta, setCitta] = useState(posto?.citta ?? "");
   const [cucina, setCucina] = useState(posto?.cucina ?? "");
+  const [tipo, setTipo] = useState<TipoPosto>(posto?.tipo ?? tipoIniziale ?? "mangiare");
   const [prezzo, setPrezzo] = useState<number | null>(posto?.prezzo ?? null);
   const [note, setNote] = useState(posto?.note ?? "");
   const [coord, setCoord] = useState<{ lat: number; lng: number } | null>(posto ? { lat: posto.lat, lng: posto.lng } : null);
@@ -609,7 +642,17 @@ function MascheraPosto({
     setIndirizzo(r.indirizzo ?? "");
     setCitta(r.citta ?? "");
     setCoord({ lat: r.lat, lng: r.lng });
-    if (r.tipo === "pizzeria") setCucina("Pizza");
+    // Dal tipo di OpenStreetMap: posti da visitare o dove mangiare
+    const daVedere = ["museum", "attraction", "viewpoint", "monument", "memorial", "castle", "church", "cathedral", "place_of_worship", "park", "beach", "artwork", "gallery", "ruins", "archaeological_site", "zoo", "theme_park", "village", "town", "city", "peak"];
+    const daMangiare = ["restaurant", "cafe", "bar", "pub", "fast_food", "pizzeria", "ice_cream", "bakery", "food_court", "biergarten"];
+    if (r.tipo && daVedere.includes(r.tipo)) setTipo("visitare");
+    else if (r.tipo && daMangiare.includes(r.tipo)) setTipo("mangiare");
+    if (r.tipo === "museum") setCucina("Museo");
+    else if (r.tipo === "beach") setCucina("Spiaggia");
+    else if (r.tipo === "park") setCucina("Parco");
+    else if (r.tipo === "viewpoint") setCucina("Panorama");
+    else if (r.tipo === "church" || r.tipo === "cathedral" || r.tipo === "place_of_worship") setCucina("Chiesa");
+    else if (r.tipo === "pizzeria") setCucina("Pizza");
     else if (r.tipo === "bar" || r.tipo === "cafe") setCucina("Bar");
     else if (r.tipo === "ice_cream") setCucina("Gelateria");
     else if (r.tipo === "fast_food") setCucina("Street food");
@@ -681,7 +724,8 @@ function MascheraPosto({
         indirizzo: indirizzo.trim() || null,
         citta: citta.trim() || null,
         cucina: cucina.trim() || null,
-        prezzo,
+        prezzo: tipo === "mangiare" ? prezzo : null,
+        tipo,
         note: note.trim() || null,
         lat: coord.lat,
         lng: coord.lng,
@@ -739,6 +783,31 @@ function MascheraPosto({
             </button>
           </div>
           <div className="mt-4 flex flex-col gap-4 text-[0.875rem] text-tenue">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Che posto è">
+              {(
+                [
+                  { id: "mangiare", nome: "Dove mangiare", Icona: Utensils },
+                  { id: "visitare", nome: "Da visitare", Icona: Flag },
+                ] as const
+              ).map(({ id, nome: n, Icona }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={tipo === id}
+                  onClick={() => {
+                    if (tipo !== id) setCucina("");
+                    setTipo(id);
+                  }}
+                  className={cn(
+                    "anello-focus flex h-12 items-center justify-center gap-2 rounded-[16px] text-[0.9375rem] transition",
+                    tipo === id ? "bg-dorso font-semibold text-su-dorso" : "bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3",
+                  )}
+                >
+                  <Icona className="size-4" /> {n}
+                </button>
+              ))}
+            </div>
             <label className="flex flex-col gap-1">
               Nome
               <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!nome} maxLength={120} className="campo-linea h-11 text-[1.0625rem] font-semibold text-inchiostro" />
@@ -754,9 +823,9 @@ function MascheraPosto({
               </label>
             </div>
             <div className="flex flex-col gap-1.5">
-              Cucina
+              {tipo === "mangiare" ? "Cucina" : "Genere"}
               <div className="flex flex-wrap gap-1.5">
-                {[...CUCINE, ...(cucina && !(CUCINE as readonly string[]).includes(cucina) ? [cucina] : [])].map((c) => (
+                {[...(tipo === "mangiare" ? CUCINE : GENERI), ...(cucina && !([...CUCINE, ...GENERI] as string[]).includes(cucina) ? [cucina] : [])].map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -768,7 +837,7 @@ function MascheraPosto({
                 ))}
               </div>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className={cn("flex flex-col gap-1.5", tipo === "visitare" && "hidden")}>
               Prezzo
               <div className="flex gap-1.5">
                 {[1, 2, 3].map((n) => (
@@ -938,7 +1007,7 @@ function MascheraVisita({
           </div>
 
           <label className="flex flex-col gap-1">
-            Cosa avete preso
+            {posto.tipo === "visitare" ? "Cosa avete visto" : "Cosa avete preso"}
             <input value={cosa} onChange={(e) => setCosa(e.target.value)} maxLength={300} className="campo-linea h-11 text-[1rem] text-inchiostro" />
           </label>
           <label className="flex flex-col gap-1">
