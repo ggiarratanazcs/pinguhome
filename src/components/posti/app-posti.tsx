@@ -233,12 +233,13 @@ export function AppPosti({
         {desktop ? <CercaAggiungi {...propsCerca} className="w-[26rem]" /> : null}
       </TestataSezione>
 
-      <div className="relative">
-      {/* Telefono: un solo campo sopra la mappa (fuori dalla mappa, così l'elenco non viene tagliato) */}
-      {!desktop ? <CercaAggiungi {...propsCerca} grande className="absolute -inset-x-2 top-3 z-[700]" /> : null}
-      <div className="lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
+      {/* Telefono: Posti occupa lo schermo tra la testata e il fondo, come un'app: la pagina non scorre,
+          scorre solo la lista (così niente finisce sopra la barra blu) */}
+      <div className="fixed inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 bg-superficie lg:static lg:z-auto lg:bg-transparent">
+      {!desktop ? <CercaAggiungi {...propsCerca} grande className="absolute inset-x-3 top-3 z-[700]" /> : null}
+      <div className="flex h-full flex-col lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Mappa */}
-        <div className="relative isolate -mx-5 h-[54dvh] overflow-hidden md:mx-0 md:rounded-[24px] lg:h-full">
+        <div className="relative isolate h-[48%] shrink-0 overflow-hidden lg:h-full lg:rounded-[24px]">
           <MappaPosti
             punti={punti.filter((p) => (filtro === "tutti" || p.stato === filtro) && (tipo === "tutti" || p.tipo === tipo))}
             scelto={scelto}
@@ -270,7 +271,9 @@ export function AppPosti({
         </div>
 
         {/* Lista: sul telefono sale dal basso sopra la mappa */}
-        <section className="relative z-10 -mx-5 -mt-7 rounded-t-[28px] bg-superficie px-5 pt-3 md:mx-0 lg:m-0 lg:overflow-y-auto lg:rounded-none lg:p-0 lg:pr-1">
+        <section className="relative z-10 -mt-7 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[28px] bg-superficie px-5 pb-32 md:px-12 lg:m-0 lg:rounded-none lg:p-0 lg:pr-1">
+          {/* Titolo e filtri restano fermi in cima mentre la lista scorre */}
+          <div className="sticky top-0 z-10 -mx-5 bg-superficie px-5 pb-1 pt-3 md:-mx-12 md:px-12 lg:static lg:mx-0 lg:px-0 lg:pt-0">
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-superficie-3 lg:hidden" />
           <div className="mb-2 flex items-center justify-between gap-3 lg:hidden">
             <h1 className="titolo text-[1.375rem]">posti</h1>
@@ -302,6 +305,7 @@ export function AppPosti({
                 {x.nome}
               </button>
             ))}
+          </div>
           </div>
           <ul className="flex flex-col gap-1">
             {elenco.map((p) => {

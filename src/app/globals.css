@@ -153,11 +153,14 @@
 html {
   background: var(--sfondo);
   overflow-x: clip;
+  /* Niente "rimbalzo" della pagina oltre i bordi: si comporta come un'app */
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   overflow-x: clip;
+  overscroll-behavior: none;
   color: var(--inchiostro);
   background: var(--sfondo);
   font-family: var(--font-sans);
