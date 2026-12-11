@@ -240,7 +240,7 @@ export function AppPosti({
       {/* Telefono: Posti occupa lo schermo tra la testata e il fondo, come un'app: la pagina non scorre,
           scorre solo la lista (così niente finisce sopra la barra blu) */}
       <div className="fixed inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 bg-superficie lg:static lg:z-auto lg:bg-transparent">
-      {!desktop ? <CercaAggiungi {...propsCerca} grande compatto className="absolute inset-x-3 top-3 z-[700]" /> : null}
+      {!desktop && ampiezza !== "lista" ? <CercaAggiungi {...propsCerca} grande compatto className="absolute inset-x-3 top-3 z-[700]" /> : null}
       <div className="flex h-full flex-col lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Mappa */}
         <div
@@ -306,44 +306,49 @@ export function AppPosti({
         <section
           className={cn(
             "relative z-10 min-h-0 flex-1 overscroll-contain bg-superficie px-5 pb-32 md:px-12 lg:m-0 lg:overflow-y-auto lg:rounded-none lg:p-0 lg:pr-1",
-            ampiezza === "lista" ? "overflow-y-auto pt-[4.25rem]" : "-mt-7 rounded-t-[28px]",
+            ampiezza === "lista" ? "overflow-y-auto" : "-mt-7 rounded-t-[28px]",
             ampiezza === "meta" && "overflow-y-auto",
             ampiezza === "mappa" && "overflow-hidden",
           )}
         >
           {/* Titolo e filtri restano fermi in cima mentre la lista scorre */}
           <div className="sticky top-0 z-10 -mx-5 bg-superficie px-5 pb-1 pt-3 md:-mx-12 md:px-12 lg:static lg:mx-0 lg:px-0 lg:pt-0">
-          <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-superficie-3 lg:hidden" />
-          <div className="mb-2 flex items-center justify-between gap-3 lg:hidden">
+          {ampiezza !== "lista" ? <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-superficie-3 lg:hidden" /> : null}
+          <div className="relative mb-2 flex h-11 items-center gap-2 lg:hidden">
             <h1 className="titolo text-[1.375rem]">posti</h1>
-            <div className="ml-auto flex gap-1 rounded-full bg-superficie-2 p-1 text-[0.8125rem]">
+            <div className="ml-auto flex items-center gap-2">
+              {/* A tutto schermo la ricerca sale qui, accanto al titolo */}
+              {ampiezza === "lista" && !desktop ? <CercaAggiungi {...propsCerca} compatto piccolo classeAperto="absolute inset-x-0 top-0 z-20" /> : null}
+              <button
+                onClick={() => setAmpiezza(ampiezza === "lista" ? "meta" : "lista")}
+                aria-label={ampiezza === "lista" ? "Riduci la lista" : "Lista a tutto schermo"}
+                className="anello-focus grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3"
+              >
+                {ampiezza === "lista" ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </button>
+            </div>
+          </div>
+          {/* Filtri in una sola riga che scorre di lato: stato | cosa */}
+          <div className="senza-barra -mx-5 mb-3 flex items-center gap-1.5 overflow-x-auto px-5 md:-mx-12 md:px-12 lg:mx-0 lg:flex-wrap lg:px-0">
+            <div className="flex shrink-0 gap-1 rounded-full bg-superficie-2 p-1 text-[0.8125rem] lg:hidden">
               {FILTRI.map((f) => (
                 <button
                   key={f.id}
                   onClick={() => setFiltro(f.id)}
-                  className={cn("anello-focus h-8 rounded-full px-3 transition", filtro === f.id ? "bg-superficie font-semibold text-inchiostro shadow-sm" : "text-tenue")}
+                  className={cn("anello-focus h-8 whitespace-nowrap rounded-full px-3 transition", filtro === f.id ? "bg-superficie font-semibold text-inchiostro shadow-sm" : "text-tenue")}
                 >
                   {f.nome}
                 </button>
               ))}
             </div>
-            <button
-              onClick={() => setAmpiezza(ampiezza === "lista" ? "meta" : "lista")}
-              aria-label={ampiezza === "lista" ? "Riduci la lista" : "Lista a tutto schermo"}
-              className="anello-focus grid size-9 shrink-0 place-items-center rounded-full bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3"
-            >
-              {ampiezza === "lista" ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-            </button>
-          </div>
-          {/* Dove mangiare o da visitare */}
-          <div className="mb-3 flex gap-1.5">
+            <span className="mx-1 h-6 w-px shrink-0 bg-linea lg:hidden" />
             {TIPI.map((x) => (
               <button
                 key={x.id}
                 onClick={() => setTipo(x.id)}
                 aria-pressed={tipo === x.id}
                 className={cn(
-                  "anello-focus flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] transition",
+                  "anello-focus flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] transition",
                   tipo === x.id ? "bg-dorso font-semibold text-su-dorso" : "bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3",
                 )}
               >
@@ -659,6 +664,8 @@ function CercaAggiungi({
   onNuovo,
   grande = false,
   compatto = false,
+  piccolo = false,
+  classeAperto,
   className,
 }: {
   valore: string;
@@ -671,6 +678,10 @@ function CercaAggiungi({
   grande?: boolean;
   /** Telefono: chiuso è solo un cerchio con la lente, si apre toccandolo */
   compatto?: boolean;
+  /** Cerchio più piccolo, per stare accanto al titolo della lista */
+  piccolo?: boolean;
+  /** Classi quando è aperto (se diverse da quelle da chiuso) */
+  classeAperto?: string;
   className?: string;
 }) {
   const [aperto, setAperto] = useState(false);
@@ -793,9 +804,12 @@ function CercaAggiungi({
             setAperto(true);
           }}
           aria-label="Cerca o aggiungi un posto"
-          className="anello-focus pointer-events-auto grid size-12 place-items-center rounded-full bg-superficie text-inchiostro shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)] active:scale-95"
+          className={cn(
+            "anello-focus pointer-events-auto grid place-items-center rounded-full text-inchiostro active:scale-95",
+            piccolo ? "size-11 bg-superficie-2 hover:bg-superficie-3" : "size-12 bg-superficie shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)]",
+          )}
         >
-          <Search className="size-5" strokeWidth={2.2} />
+          <Search className={piccolo ? "size-[18px]" : "size-5"} strokeWidth={2.2} />
         </motion.button>
       </div>
     );
@@ -808,7 +822,7 @@ function CercaAggiungi({
       animate={{ opacity: 1, scaleX: 1 }}
       transition={{ type: "spring", stiffness: 420, damping: 34 }}
       style={{ originX: 1 }}
-      className={cn("relative", className)}
+      className={cn("relative", classeAperto ?? className)}
     >
       <label
         className={cn(
