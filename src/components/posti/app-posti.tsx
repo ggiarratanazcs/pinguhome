@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Camera, Flag, Heart, ImagePlus, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Camera, Flag, Heart, ImagePlus, Maximize2, Minimize2, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale, Visita } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
@@ -97,7 +97,6 @@ export function AppPosti({
   const [tipo, setTipo] = useState<"tutti" | TipoPosto>("tutti");
   // Telefono: mappa grande, metà e metà, oppure lista a tutto schermo
   const [ampiezza, setAmpiezza] = useState<"mappa" | "meta" | "lista">("meta");
-  const trascina = useRef<{ y: number; t: number } | null>(null);
   const [cerca, setCerca] = useState("");
   const [scelto, setScelto] = useState<string | null>(null);
   const [maschera, setMaschera] = useState<Maschera>(null);
@@ -246,7 +245,7 @@ export function AppPosti({
         <div
           className={cn(
             "relative isolate shrink-0 overflow-hidden transition-[height] duration-300 ease-out lg:!h-full lg:rounded-[24px]",
-            ampiezza === "mappa" ? "h-[calc(100%-14.5rem)]" : ampiezza === "lista" ? "h-0" : "h-[48%]",
+            ampiezza === "mappa" ? "h-[calc(100%-11rem)]" : ampiezza === "lista" ? "h-0" : "h-[48%]",
           )}
         >
           <MappaPosti
@@ -257,6 +256,14 @@ export function AppPosti({
             scostamento={desktop ? 180 : 0}
             className="absolute inset-0 z-0"
           />
+          {/* Telefono: mappa a tutto schermo o di nuovo a metà */}
+          <button
+            onClick={() => setAmpiezza(ampiezza === "mappa" ? "meta" : "mappa")}
+            aria-label={ampiezza === "mappa" ? "Riduci la mappa" : "Mappa a tutto schermo"}
+            className="anello-focus absolute bottom-10 left-3 z-[500] grid size-10 place-items-center rounded-[12px] bg-superficie text-inchiostro shadow-[0_6px_16px_-6px_rgba(0,0,0,0.3)] lg:hidden"
+          >
+            {ampiezza === "mappa" ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+          </button>
           {/* PC: la scheda del posto scelto sopra la mappa */}
           <AnimatePresence>
             {desktop && scheda ? (
@@ -290,32 +297,10 @@ export function AppPosti({
         >
           {/* Titolo e filtri restano fermi in cima mentre la lista scorre */}
           <div className="sticky top-0 z-10 -mx-5 bg-superficie px-5 pb-1 pt-3 md:-mx-12 md:px-12 lg:static lg:mx-0 lg:px-0 lg:pt-0">
-          {/* Maniglia: trascina su per la lista a tutto schermo, giù per la mappa grande (o tocca) */}
-          <button
-            type="button"
-            aria-label="Allarga o riduci la lista"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              trascina.current = { y: e.clientY, t: Date.now() };
-            }}
-            onPointerUp={(e) => {
-              const inizio = trascina.current;
-              trascina.current = null;
-              if (!inizio) return;
-              const dy = e.clientY - inizio.y;
-              const ordine = ["mappa", "meta", "lista"] as const;
-              const i = ordine.indexOf(ampiezza);
-              if (dy < -30) setAmpiezza(ordine[Math.min(2, i + 1)]);
-              else if (dy > 30) setAmpiezza(ordine[Math.max(0, i - 1)]);
-              else setAmpiezza(ampiezza === "lista" ? "meta" : ampiezza === "meta" ? "lista" : "meta");
-            }}
-            className="-mt-3 mb-1 flex h-7 w-full touch-none items-center justify-center lg:hidden"
-          >
-            <span className="h-1.5 w-10 rounded-full bg-superficie-3" />
-          </button>
+          <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-superficie-3 lg:hidden" />
           <div className="mb-2 flex items-center justify-between gap-3 lg:hidden">
             <h1 className="titolo text-[1.375rem]">posti</h1>
-            <div className="flex gap-1 rounded-full bg-superficie-2 p-1 text-[0.8125rem]">
+            <div className="ml-auto flex gap-1 rounded-full bg-superficie-2 p-1 text-[0.8125rem]">
               {FILTRI.map((f) => (
                 <button
                   key={f.id}
@@ -326,6 +311,13 @@ export function AppPosti({
                 </button>
               ))}
             </div>
+            <button
+              onClick={() => setAmpiezza(ampiezza === "lista" ? "meta" : "lista")}
+              aria-label={ampiezza === "lista" ? "Riduci la lista" : "Lista a tutto schermo"}
+              className="anello-focus grid size-9 shrink-0 place-items-center rounded-full bg-superficie-2 text-inchiostro-2 hover:bg-superficie-3"
+            >
+              {ampiezza === "lista" ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            </button>
           </div>
           {/* Dove mangiare o da visitare */}
           <div className="mb-3 flex gap-1.5">
