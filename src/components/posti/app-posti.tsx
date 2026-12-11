@@ -39,7 +39,7 @@ const MappaPosti = dynamic(() => import("./mappa-posti").then((m) => m.MappaPost
 });
 
 type Filtro = "tutti" | StatoPosto;
-type Maschera = { tipo: "posto"; posto: Locale | null; vicino?: { lat: number; lng: number }; testo?: string } | { tipo: "visita"; posto: Locale; visita: Visita | null } | null;
+type Maschera = { tipo: "posto"; posto: Locale | null; iniziale?: Risultato } | { tipo: "visita"; posto: Locale; visita: Visita | null } | null;
 
 const TIPI: { id: "tutti" | TipoPosto; nome: string }[] = [
   { id: "tutti", nome: "Tutto" },
@@ -129,14 +129,12 @@ export function AppPosti({
   const punti: PuntoMappa[] = useMemo(() => posti.map((p) => ({ ...p, stato: statoPosto(p.id, visite) })), [posti, visite]);
 
   const elenco = useMemo(() => {
-    const t = cerca.trim().toLowerCase();
     const ultima = (id: string) => visiteDi(id, visite)[0]?.data ?? "";
     return punti
       .filter((p) => filtro === "tutti" || p.stato === filtro)
       .filter((p) => tipo === "tutti" || p.tipo === tipo)
-      .filter((p) => !t || [p.nome, p.citta, p.cucina, p.indirizzo].some((x) => x?.toLowerCase().includes(t)))
       .sort((a, b) => (ultima(b.id) || b.creato_il).localeCompare(ultima(a.id) || a.creato_il));
-  }, [punti, visite, filtro, tipo, cerca]);
+  }, [punti, visite, filtro, tipo]);
 
   const fotoUltime = useMemo(
     () => posti.map((p) => visiteDi(p.id, visite).find((v) => v.foto_path)?.foto_path).filter((x): x is string => Boolean(x)),
@@ -205,6 +203,18 @@ export function AppPosti({
     await supabase.from("visite").delete().eq("id", v.id);
   }
 
+  const propsCerca = {
+    valore: cerca,
+    onValore: setCerca,
+    posti: punti,
+    vicino: () => centro.current,
+    onMio: (id: string) => {
+      setCerca("");
+      setScelto(id);
+    },
+    onNuovo: (r: Risultato) => setMaschera({ tipo: "posto", posto: null, iniziale: r }),
+  };
+
   const scheda = postoScelto ? (
     <SchedaPosto
       posto={postoScelto}
@@ -220,15 +230,12 @@ export function AppPosti({
   return (
     <div className={cn(CONTENITORE, "pb-10 lg:pb-8")}>
       <TestataSezione titolo="posti" schede={FILTRI} attiva={filtro} onScheda={setFiltro}>
-        <label className="flex h-11 w-64 items-center gap-2 rounded-full bg-superficie-2 px-4 ring-1 ring-linea focus-within:ring-2 focus-within:ring-becco">
-          <Search className="size-4 shrink-0 text-tenue" />
-          <input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca un posto o una città…" className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-tenue" />
-        </label>
-        <Pulsante onClick={() => setMaschera({ tipo: "posto", posto: null, vicino: centro.current })} className="h-11 px-5">
-          <Plus className="size-5" strokeWidth={2.4} /> Aggiungi posto
-        </Pulsante>
+        {desktop ? <CercaAggiungi {...propsCerca} className="w-[26rem]" /> : null}
       </TestataSezione>
 
+      <div className="relative">
+      {/* Telefono: un solo campo sopra la mappa (fuori dalla mappa, così l'elenco non viene tagliato) */}
+      {!desktop ? <CercaAggiungi {...propsCerca} grande className="absolute -inset-x-2 top-3 z-[700]" /> : null}
       <div className="lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Mappa */}
         <div className="relative isolate -mx-5 h-[54dvh] overflow-hidden md:mx-0 md:rounded-[24px] lg:h-full">
@@ -240,20 +247,6 @@ export function AppPosti({
             scostamento={desktop ? 180 : 0}
             className="absolute inset-0 z-0"
           />
-          {/* Telefono: ricerca e aggiunta sopra la mappa */}
-          <div className="absolute inset-x-3 top-3 z-[500] flex gap-2 lg:hidden">
-            <label className="flex h-12 flex-1 items-center gap-2 rounded-full bg-superficie px-4 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.35)]">
-              <Search className="size-4 shrink-0 text-tenue" />
-              <input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca un posto…" className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-tenue" />
-            </label>
-            <button
-              onClick={() => setMaschera({ tipo: "posto", posto: null, vicino: centro.current })}
-              aria-label="Aggiungi posto"
-              className="anello-focus grid size-12 shrink-0 place-items-center rounded-full bg-becco text-su-becco shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)] active:scale-95"
-            >
-              <Plus className="size-6" strokeWidth={2.4} />
-            </button>
-          </div>
           {/* PC: la scheda del posto scelto sopra la mappa */}
           <AnimatePresence>
             {desktop && scheda ? (
@@ -365,23 +358,11 @@ export function AppPosti({
               );
             })}
           </ul>
-          {cerca.trim().length >= 2 && elenco.length === 0 ? (
-            <button
-              onClick={() => setMaschera({ tipo: "posto", posto: null, vicino: centro.current, testo: cerca.trim() })}
-              className="anello-focus mt-2 flex w-full items-center gap-3 rounded-[18px] bg-superficie-2 p-3 text-left transition hover:bg-superficie-3"
-            >
-              <span className="grid size-10 place-items-center rounded-full bg-becco text-su-becco">
-                <Plus className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Aggiungi «{cerca.trim()}»</span>
-                <span className="block text-[0.8125rem] text-tenue">Non è tra i vostri posti: cercalo sulla mappa</span>
-              </span>
-            </button>
-          ) : posti.length > 0 && elenco.length === 0 ? (
+          {posti.length > 0 && elenco.length === 0 ? (
             <p className="py-8 text-center text-[0.9375rem] text-tenue">Nessun posto.</p>
           ) : null}
         </section>
+      </div>
       </div>
 
       {/* Telefono: la scheda sale dal basso */}
@@ -398,8 +379,7 @@ export function AppPosti({
           <MascheraPosto
             key="posto"
             posto={maschera.posto}
-            vicino={maschera.vicino}
-            testoIniziale={maschera.testo}
+            iniziale={maschera.iniziale}
             tipoIniziale={tipo === "tutti" ? undefined : tipo}
             onAnnulla={() => setMaschera(null)}
             onElimina={eliminaPosto}
@@ -603,89 +583,91 @@ function Foglio({ children, onChiudi, etichetta, largo = false }: { children: Re
   );
 }
 
-function MascheraPosto({
-  posto,
+/** Dal tipo di OpenStreetMap: dove mangiare o da visitare, e il genere */
+function deduciTipo(t: string | null): { tipo?: TipoPosto; genere?: string } {
+  if (!t) return {};
+  const generi: Record<string, string> = {
+    museum: "Museo", gallery: "Museo", beach: "Spiaggia", park: "Parco", viewpoint: "Panorama", church: "Chiesa", cathedral: "Chiesa", place_of_worship: "Chiesa",
+    monument: "Monumento", memorial: "Monumento", castle: "Monumento", ruins: "Monumento", archaeological_site: "Monumento", village: "Borgo", town: "Città", city: "Città", peak: "Natura",
+    pizzeria: "Pizza", bar: "Bar", cafe: "Bar", pub: "Bar", ice_cream: "Gelateria", fast_food: "Street food", bakery: "Pasticceria",
+  };
+  const daVedere = ["museum", "attraction", "viewpoint", "monument", "memorial", "castle", "church", "cathedral", "place_of_worship", "park", "beach", "artwork", "gallery", "ruins", "archaeological_site", "zoo", "theme_park", "village", "town", "city", "peak"];
+  const daMangiare = ["restaurant", "cafe", "bar", "pub", "fast_food", "pizzeria", "ice_cream", "bakery", "food_court", "biergarten"];
+  return { tipo: daVedere.includes(t) ? "visitare" : daMangiare.includes(t) ? "mangiare" : undefined, genere: generi[t] };
+}
+
+/**
+ * Un solo campo per cercare e aggiungere: sopra i vostri posti, sotto i posti nuovi dalla mappa,
+ * in fondo «Sono qui» e «Incolla link». Un link di Google Maps scritto o incollato apre subito la scheda.
+ */
+function CercaAggiungi({
+  valore,
+  onValore,
+  posti,
   vicino,
-  testoIniziale,
-  tipoIniziale,
-  onAnnulla,
-  onSalva,
-  onElimina,
+  onMio,
+  onNuovo,
+  grande = false,
+  className,
 }: {
-  posto: Locale | null;
-  vicino?: { lat: number; lng: number };
-  testoIniziale?: string;
-  tipoIniziale?: TipoPosto;
-  onAnnulla: () => void;
-  onSalva: (dati: Omit<Locale, "id" | "famiglia_id" | "creato_il" | "aggiunto_da">, giaStati: boolean) => Promise<void>;
-  onElimina: (p: Locale) => void;
+  valore: string;
+  onValore: (t: string) => void;
+  posti: PuntoMappa[];
+  vicino: () => { lat: number; lng: number } | undefined;
+  onMio: (id: string) => void;
+  onNuovo: (r: Risultato) => void;
+  /** Telefono: più alto e con ombra sopra la mappa */
+  grande?: boolean;
+  className?: string;
 }) {
-  const [fase, setFase] = useState<"cerca" | "dati">(posto ? "dati" : "cerca");
-  const [testo, setTesto] = useState(testoIniziale ?? "");
+  const [aperto, setAperto] = useState(false);
   const [risultati, setRisultati] = useState<Risultato[]>([]);
   const [cercando, setCercando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
-  const [nome, setNome] = useState(posto?.nome ?? "");
-  const [indirizzo, setIndirizzo] = useState(posto?.indirizzo ?? "");
-  const [citta, setCitta] = useState(posto?.citta ?? "");
-  const [cucina, setCucina] = useState(posto?.cucina ?? "");
-  const [tipo, setTipo] = useState<TipoPosto>(posto?.tipo ?? tipoIniziale ?? "mangiare");
-  const [prezzo, setPrezzo] = useState<number | null>(posto?.prezzo ?? null);
-  const [note, setNote] = useState(posto?.note ?? "");
-  const [coord, setCoord] = useState<{ lat: number; lng: number } | null>(posto ? { lat: posto.lat, lng: posto.lng } : null);
-  const [giaStati, setGiaStati] = useState(false);
-  const [salvo, setSalvo] = useState(false);
-  const [conferma, setConferma] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const t = valore.trim();
 
-  function scegli(r: Risultato) {
-    setNome(r.nome);
-    setIndirizzo(r.indirizzo ?? "");
-    setCitta(r.citta ?? "");
-    setCoord({ lat: r.lat, lng: r.lng });
-    // Dal tipo di OpenStreetMap: posti da visitare o dove mangiare
-    const daVedere = ["museum", "attraction", "viewpoint", "monument", "memorial", "castle", "church", "cathedral", "place_of_worship", "park", "beach", "artwork", "gallery", "ruins", "archaeological_site", "zoo", "theme_park", "village", "town", "city", "peak"];
-    const daMangiare = ["restaurant", "cafe", "bar", "pub", "fast_food", "pizzeria", "ice_cream", "bakery", "food_court", "biergarten"];
-    if (r.tipo && daVedere.includes(r.tipo)) setTipo("visitare");
-    else if (r.tipo && daMangiare.includes(r.tipo)) setTipo("mangiare");
-    if (r.tipo === "museum") setCucina("Museo");
-    else if (r.tipo === "beach") setCucina("Spiaggia");
-    else if (r.tipo === "park") setCucina("Parco");
-    else if (r.tipo === "viewpoint") setCucina("Panorama");
-    else if (r.tipo === "church" || r.tipo === "cathedral" || r.tipo === "place_of_worship") setCucina("Chiesa");
-    else if (r.tipo === "pizzeria") setCucina("Pizza");
-    else if (r.tipo === "bar" || r.tipo === "cafe") setCucina("Bar");
-    else if (r.tipo === "ice_cream") setCucina("Gelateria");
-    else if (r.tipo === "fast_food") setCucina("Street food");
-    setFase("dati");
+  const miei = t.length >= 2 ? posti.filter((p) => [p.nome, p.citta, p.cucina].some((x) => x?.toLowerCase().includes(t.toLowerCase()))).slice(0, 4) : [];
+
+  // Si chiude toccando fuori
+  useEffect(() => {
+    if (!aperto) return;
+    const fuori = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setAperto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAperto(false);
+    document.addEventListener("pointerdown", fuori);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", fuori);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [aperto]);
+
+  async function daLink(testo: string, segnale?: AbortSignal) {
+    let url = testo;
+    if (/goo\.gl/i.test(testo)) {
+      const r = await fetch("/api/posti/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: testo }), signal: segnale });
+      url = ((await r.json()) as { url?: string }).url ?? testo;
+    }
+    const letto = leggiLinkGoogle(url);
+    if (!letto) throw new Error("link");
+    const dove = await indirizzoDi(letto.lat, letto.lng);
+    setAperto(false);
+    onValore("");
+    onNuovo({ nome: letto.nome ?? "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat: letto.lat, lng: letto.lng, tipo: null });
   }
 
-  // Ricerca mentre si scrive; un link di Google Maps si apre da solo
+  // Ricerca mentre si scrive
   useEffect(() => {
-    const t = testo.trim();
-    if (fase !== "cerca" || t.length < 3) return;
+    if (!aperto || t.length < 3) return;
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       setCercando(true);
       setErrore(null);
       try {
-        if (eLinkGoogle(t)) {
-          let url = t;
-          if (/goo\.gl/i.test(t)) {
-            const r = await fetch("/api/posti/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: t }), signal: ctrl.signal });
-            url = ((await r.json()) as { url?: string }).url ?? t;
-          }
-          const letto = leggiLinkGoogle(url);
-          if (!letto) throw new Error("link");
-          const dove = await indirizzoDi(letto.lat, letto.lng);
-          scegli({ nome: letto.nome ?? "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat: letto.lat, lng: letto.lng, tipo: null });
-        } else {
-          const trovati = await cercaPosti(t, vicino, ctrl.signal);
-          setRisultati(trovati);
-          if (!trovati.length) setErrore("Non lo trovo: prova ad aggiungere la città, oppure usa «Sono qui» o il link di Google Maps.");
-        }
+        if (eLinkGoogle(t)) await daLink(t, ctrl.signal);
+        else setRisultati(await cercaPosti(t, vicino(), ctrl.signal));
       } catch (e) {
-        if ((e as Error).name !== "AbortError")
-          setErrore(eLinkGoogle(t) ? "Non riesco a leggere questo link: prova a cercare il nome." : "La ricerca non risponde, riprova tra poco.");
+        if ((e as Error).name !== "AbortError") setErrore(eLinkGoogle(t) ? "Non riesco a leggere questo link: prova a cercare il nome." : "La ricerca non risponde, riprova tra poco.");
       } finally {
         setCercando(false);
       }
@@ -694,17 +676,21 @@ function MascheraPosto({
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [testo, fase, vicino]);
+    // daLink e vicino leggono solo valori correnti
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, aperto]);
 
   function sonoQui() {
     if (!navigator.geolocation) return setErrore("Il telefono non dà la posizione.");
     setCercando(true);
+    setErrore(null);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
         const dove = await indirizzoDi(lat, lng);
         setCercando(false);
-        scegli({ nome: "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat, lng, tipo: null });
+        setAperto(false);
+        onNuovo({ nome: "", indirizzo: dove?.indirizzo ?? null, citta: dove?.citta ?? null, lat, lng, tipo: null });
       },
       () => {
         setCercando(false);
@@ -713,6 +699,152 @@ function MascheraPosto({
       { enableHighAccuracy: true, timeout: 12000 },
     );
   }
+
+  async function incolla() {
+    setErrore(null);
+    try {
+      const testo = (await navigator.clipboard.readText()).trim();
+      if (!eLinkGoogle(testo)) return setErrore("Negli appunti non c'è un link di Google Maps.");
+      setCercando(true);
+      await daLink(testo);
+    } catch {
+      setErrore("Incolla il link qui sopra, nel campo.");
+    } finally {
+      setCercando(false);
+    }
+  }
+
+  const nuovi = t.length >= 3 && !eLinkGoogle(t) ? risultati : [];
+
+  return (
+    <div ref={box} className={cn("relative", className)}>
+      <label
+        className={cn(
+          "flex items-center gap-2 rounded-full px-4 transition focus-within:ring-2 focus-within:ring-becco",
+          grande ? "h-12 bg-superficie shadow-[0_8px_20px_-10px_rgba(0,0,0,0.35)]" : "h-11 bg-superficie-2 ring-1 ring-linea",
+        )}
+      >
+        {eLinkGoogle(valore) ? <Link2 className="size-4 shrink-0 text-tenue" /> : <Search className="size-4 shrink-0 text-tenue" />}
+        <input
+          value={valore}
+          onChange={(e) => {
+            onValore(e.target.value);
+            setAperto(true);
+          }}
+          onFocus={() => setAperto(true)}
+          placeholder="Cerca o aggiungi un posto"
+          className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-tenue", grande ? "text-[1rem]" : "text-[0.9375rem]")}
+        />
+        {cercando ? <Loader2 className="size-4 shrink-0 animate-spin text-tenue" /> : null}
+        {valore ? (
+          <button type="button" onClick={() => (onValore(""), setRisultati([]), setErrore(null))} aria-label="Cancella" className="anello-focus grid size-7 shrink-0 place-items-center rounded-full bg-superficie-2 text-tenue hover:text-inchiostro">
+            <X className="size-3.5" />
+          </button>
+        ) : null}
+      </label>
+
+      <AnimatePresence>
+        {aperto ? (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className="absolute inset-x-0 top-[calc(100%+8px)] z-[600] max-h-[60dvh] overflow-y-auto rounded-[22px] bg-superficie p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)] ring-1 ring-linea"
+          >
+            {miei.length ? (
+              <>
+                <p className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-wide text-tenue">I vostri posti</p>
+                {miei.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => (setAperto(false), onMio(p.id))}
+                    className="anello-focus flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-superficie-2"
+                  >
+                    <span className={cn("grid size-9 shrink-0 place-items-center rounded-[11px]", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}>
+                      {p.tipo === "visitare" ? <Flag className="size-4 fill-current" /> : p.stato === "stati" ? <Star className="size-4 fill-current" /> : <Heart className="size-4 fill-current" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{p.nome}</span>
+                      <span className="block truncate text-[0.75rem] text-tenue">{[p.cucina, p.citta].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </button>
+                ))}
+              </>
+            ) : null}
+
+            {nuovi.length ? (
+              <>
+                <p className="px-2.5 pb-1 pt-3 text-[0.6875rem] font-bold uppercase tracking-wide text-tenue">Aggiungi un posto nuovo</p>
+                {nuovi.map((r, i) => (
+                  <button
+                    key={`${r.lat},${r.lng},${i}`}
+                    onClick={() => (setAperto(false), onValore(""), onNuovo(r))}
+                    className="anello-focus flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-superficie-2"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-superficie-2 text-tenue">
+                      <MapPin className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{r.nome}</span>
+                      <span className="block truncate text-[0.75rem] text-tenue">{[r.indirizzo, r.citta].filter(Boolean).join(", ")}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-becco-tenue px-2.5 py-1 text-[0.75rem] font-bold text-becco-scuro">
+                      <Plus className="size-3.5" strokeWidth={3} /> Aggiungi
+                    </span>
+                  </button>
+                ))}
+              </>
+            ) : null}
+
+            {t.length >= 3 && !cercando && !nuovi.length && !miei.length && !eLinkGoogle(t) && !errore ? (
+              <p className="px-2.5 py-3 text-[0.8125rem] text-tenue">Non lo trovo: prova ad aggiungere la città, oppure usa «Sono qui» o il link di Google Maps.</p>
+            ) : null}
+            {errore ? <p className="px-2.5 py-2 text-[0.8125rem] text-pericolo">{errore}</p> : null}
+
+            <div className="mt-1 grid grid-cols-2 gap-2 p-1">
+              <button onClick={sonoQui} className="anello-focus flex h-11 items-center justify-center gap-2 rounded-[14px] bg-superficie-2 text-[0.875rem] font-semibold hover:bg-superficie-3">
+                <LocateFixed className="size-4 text-becco-scuro" /> Sono qui
+              </button>
+              <button onClick={incolla} className="anello-focus flex h-11 items-center justify-center gap-2 rounded-[14px] bg-superficie-2 text-[0.875rem] font-semibold hover:bg-superficie-3">
+                <Link2 className="size-4 text-becco-scuro" /> Incolla link
+              </button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function MascheraPosto({
+  posto,
+  iniziale,
+  tipoIniziale,
+  onAnnulla,
+  onSalva,
+  onElimina,
+}: {
+  posto: Locale | null;
+  /** Posto nuovo: dati presi dalla ricerca, da «Sono qui» o dal link */
+  iniziale?: Risultato;
+  tipoIniziale?: TipoPosto;
+  onAnnulla: () => void;
+  onSalva: (dati: Omit<Locale, "id" | "famiglia_id" | "creato_il" | "aggiunto_da">, giaStati: boolean) => Promise<void>;
+  onElimina: (p: Locale) => void;
+}) {
+  const dedotto = iniziale ? deduciTipo(iniziale.tipo) : {};
+  const [nome, setNome] = useState(posto?.nome ?? iniziale?.nome ?? "");
+  const [indirizzo, setIndirizzo] = useState(posto?.indirizzo ?? iniziale?.indirizzo ?? "");
+  const [citta, setCitta] = useState(posto?.citta ?? iniziale?.citta ?? "");
+  const [cucina, setCucina] = useState(posto?.cucina ?? dedotto.genere ?? "");
+  const [tipo, setTipo] = useState<TipoPosto>(posto?.tipo ?? dedotto.tipo ?? tipoIniziale ?? "mangiare");
+  const [prezzo, setPrezzo] = useState<number | null>(posto?.prezzo ?? null);
+  const [note, setNote] = useState(posto?.note ?? "");
+  const coord = posto ? { lat: posto.lat, lng: posto.lng } : iniziale ? { lat: iniziale.lat, lng: iniziale.lng } : null;
+  const [giaStati, setGiaStati] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const [conferma, setConferma] = useState(false);
 
   async function invia(e: FormEvent) {
     e.preventDefault();
@@ -737,44 +869,6 @@ function MascheraPosto({
 
   return (
     <Foglio onChiudi={onAnnulla} etichetta={posto ? posto.nome : "Aggiungi posto"}>
-      {fase === "cerca" ? (
-        <div>
-          <div className="flex items-center justify-between">
-            <p className="text-[1.0625rem] font-bold">Aggiungi posto</p>
-            <button onClick={onAnnulla} aria-label="Chiudi" className="anello-focus grid size-9 place-items-center rounded-full bg-superficie-2 text-tenue hover:text-inchiostro">
-              <X className="size-4" />
-            </button>
-          </div>
-          <label className="mt-4 flex h-12 items-center gap-2 rounded-full bg-superficie-2 px-4 focus-within:ring-2 focus-within:ring-becco">
-            {eLinkGoogle(testo) ? <Link2 className="size-4 shrink-0 text-tenue" /> : <Search className="size-4 shrink-0 text-tenue" />}
-            <input
-              autoFocus
-              value={testo}
-              onChange={(e) => setTesto(e.target.value)}
-              placeholder="Nome del locale o link di Google Maps"
-              className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-tenue"
-            />
-            {cercando ? <Loader2 className="size-4 shrink-0 animate-spin text-tenue" /> : null}
-          </label>
-          <button onClick={sonoQui} className="anello-focus mt-2 flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[0.9375rem] font-semibold hover:bg-superficie-2">
-            <LocateFixed className="size-5 text-becco-scuro" /> Sono qui
-          </button>
-          {errore ? <p className="mt-2 text-[0.8125rem] text-pericolo">{errore}</p> : null}
-          <ul className="mt-1">
-            {(testo.trim().length >= 3 ? risultati : []).map((r, i) => (
-              <li key={`${r.lat},${r.lng},${i}`} className="border-t border-linea first:border-t-0">
-                <button onClick={() => scegli(r)} className="anello-focus flex w-full items-center gap-3 py-2.5 text-left">
-                  <MapPin className="size-4 shrink-0 text-tenue" />
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{r.nome}</span>
-                    <span className="block truncate text-[0.8125rem] text-tenue">{[r.indirizzo, r.citta].filter(Boolean).join(", ")}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
         <form onSubmit={invia}>
           <div className="flex items-center justify-between">
             <p className="text-[1.0625rem] font-bold">{posto ? "Modifica posto" : "Aggiungi posto"}</p>
@@ -890,9 +984,7 @@ function MascheraPosto({
                 </button>
               )
             ) : (
-              <button type="button" onClick={() => setFase("cerca")} className="anello-focus text-[0.875rem] text-tenue underline underline-offset-4 hover:text-inchiostro">
-                Cerca di nuovo
-              </button>
+              <span />
             )}
             <div className="flex gap-2">
               <Pulsante type="button" variante="fantasma" onClick={onAnnulla}>
@@ -905,7 +997,6 @@ function MascheraPosto({
             </div>
           </div>
         </form>
-      )}
     </Foglio>
   );
 }
