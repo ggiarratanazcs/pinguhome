@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Camera, Flag, Heart, ImagePlus, Maximize2, Minimize2, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Camera, Flag, Heart, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale, Visita } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
@@ -97,6 +97,7 @@ export function AppPosti({
   const [tipo, setTipo] = useState<"tutti" | TipoPosto>("tutti");
   // Telefono: mappa grande, metà e metà, oppure lista a tutto schermo
   const [ampiezza, setAmpiezza] = useState<"mappa" | "meta" | "lista">("meta");
+  const [inquadra, setInquadra] = useState(0);
   const [cerca, setCerca] = useState("");
   const [scelto, setScelto] = useState<string | null>(null);
   const [maschera, setMaschera] = useState<Maschera>(null);
@@ -254,8 +255,23 @@ export function AppPosti({
             onScegli={setScelto}
             onSposta={(c) => (centro.current = c)}
             scostamento={desktop ? 180 : 0}
+            inquadra={inquadra}
             className="absolute inset-0 z-0"
           />
+          {/* Torna alla vista dall'alto con tutti i posti */}
+          {posti.length ? (
+            <button
+              onClick={() => {
+                setScelto(null);
+                setInquadra((n) => n + 1);
+              }}
+              aria-label="Vedi tutti i posti"
+              title="Vedi tutti i posti"
+              className="anello-focus absolute bottom-[5.75rem] left-3 z-[500] grid size-10 place-items-center rounded-[12px] bg-superficie text-inchiostro shadow-[0_6px_16px_-6px_rgba(0,0,0,0.3)] lg:bottom-6 lg:left-4"
+            >
+              <Scan className="size-[18px]" />
+            </button>
+          ) : null}
           {/* Telefono: mappa a tutto schermo o di nuovo a metà */}
           <button
             onClick={() => setAmpiezza(ampiezza === "mappa" ? "meta" : "mappa")}

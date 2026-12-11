@@ -39,6 +39,7 @@ export function MappaPosti({
   onScegli,
   onSposta,
   scostamento = 0,
+  inquadra = 0,
   className,
 }: {
   punti: PuntoMappa[];
@@ -48,6 +49,8 @@ export function MappaPosti({
   onSposta?: (c: { lat: number; lng: number }) => void;
   /** Px a destra del centro dove mettere il posto scelto (su PC la scheda copre la parte destra) */
   scostamento?: number;
+  /** Ogni volta che cambia, la mappa torna a mostrare tutti i posti dall'alto */
+  inquadra?: number;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -146,6 +149,17 @@ export function MappaPosti({
     // solo quando cambia il posto scelto
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scelto, versione]);
+
+  // Vista dall'alto con tutti i posti
+  useEffect(() => {
+    const L = lib.current;
+    const m = mappa.current;
+    if (!inquadra || !L || !m || !punti.length) return;
+    if (punti.length === 1) m.flyTo([punti[0].lat, punti[0].lng], 13, { duration: 0.6 });
+    else m.flyToBounds(L.latLngBounds(punti.map((p) => [p.lat, p.lng] as [number, number])), { padding: [56, 56], maxZoom: 15, duration: 0.7 });
+    // solo quando si chiede di inquadrare
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inquadra]);
 
   return <div ref={box} className={className} />;
 }
