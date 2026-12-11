@@ -95,6 +95,9 @@ export function AppPosti({
   const [visite, setVisite] = useState(iniziali.visite);
   const [filtro, setFiltro] = useState<Filtro>("tutti");
   const [tipo, setTipo] = useState<"tutti" | TipoPosto>("tutti");
+  // Telefono: mappa grande, metà e metà, oppure lista a tutto schermo
+  const [ampiezza, setAmpiezza] = useState<"mappa" | "meta" | "lista">("meta");
+  const trascina = useRef<{ y: number; t: number } | null>(null);
   const [cerca, setCerca] = useState("");
   const [scelto, setScelto] = useState<string | null>(null);
   const [maschera, setMaschera] = useState<Maschera>(null);
@@ -210,6 +213,7 @@ export function AppPosti({
     vicino: () => centro.current,
     onMio: (id: string) => {
       setCerca("");
+      if (ampiezza === "lista") setAmpiezza("meta");
       setScelto(id);
     },
     onNuovo: (r: Risultato) => setMaschera({ tipo: "posto", posto: null, iniziale: r }),
@@ -239,7 +243,12 @@ export function AppPosti({
       {!desktop ? <CercaAggiungi {...propsCerca} grande className="absolute inset-x-3 top-3 z-[700]" /> : null}
       <div className="flex h-full flex-col lg:grid lg:h-[calc(100dvh-9.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Mappa */}
-        <div className="relative isolate h-[48%] shrink-0 overflow-hidden lg:h-full lg:rounded-[24px]">
+        <div
+          className={cn(
+            "relative isolate shrink-0 overflow-hidden transition-[height] duration-300 ease-out lg:!h-full lg:rounded-[24px]",
+            ampiezza === "mappa" ? "h-[calc(100%-14.5rem)]" : ampiezza === "lista" ? "h-0" : "h-[48%]",
+          )}
+        >
           <MappaPosti
             punti={punti.filter((p) => (filtro === "tutti" || p.stato === filtro) && (tipo === "tutti" || p.tipo === tipo))}
             scelto={scelto}
@@ -271,10 +280,39 @@ export function AppPosti({
         </div>
 
         {/* Lista: sul telefono sale dal basso sopra la mappa */}
-        <section className="relative z-10 -mt-7 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[28px] bg-superficie px-5 pb-32 md:px-12 lg:m-0 lg:rounded-none lg:p-0 lg:pr-1">
+        <section
+          className={cn(
+            "relative z-10 min-h-0 flex-1 overscroll-contain bg-superficie px-5 pb-32 md:px-12 lg:m-0 lg:overflow-y-auto lg:rounded-none lg:p-0 lg:pr-1",
+            ampiezza === "lista" ? "overflow-y-auto pt-[4.25rem]" : "-mt-7 rounded-t-[28px]",
+            ampiezza === "meta" && "overflow-y-auto",
+            ampiezza === "mappa" && "overflow-hidden",
+          )}
+        >
           {/* Titolo e filtri restano fermi in cima mentre la lista scorre */}
           <div className="sticky top-0 z-10 -mx-5 bg-superficie px-5 pb-1 pt-3 md:-mx-12 md:px-12 lg:static lg:mx-0 lg:px-0 lg:pt-0">
-          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-superficie-3 lg:hidden" />
+          {/* Maniglia: trascina su per la lista a tutto schermo, giù per la mappa grande (o tocca) */}
+          <button
+            type="button"
+            aria-label="Allarga o riduci la lista"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              trascina.current = { y: e.clientY, t: Date.now() };
+            }}
+            onPointerUp={(e) => {
+              const inizio = trascina.current;
+              trascina.current = null;
+              if (!inizio) return;
+              const dy = e.clientY - inizio.y;
+              const ordine = ["mappa", "meta", "lista"] as const;
+              const i = ordine.indexOf(ampiezza);
+              if (dy < -30) setAmpiezza(ordine[Math.min(2, i + 1)]);
+              else if (dy > 30) setAmpiezza(ordine[Math.max(0, i - 1)]);
+              else setAmpiezza(ampiezza === "lista" ? "meta" : ampiezza === "meta" ? "lista" : "meta");
+            }}
+            className="-mt-3 mb-1 flex h-7 w-full touch-none items-center justify-center lg:hidden"
+          >
+            <span className="h-1.5 w-10 rounded-full bg-superficie-3" />
+          </button>
           <div className="mb-2 flex items-center justify-between gap-3 lg:hidden">
             <h1 className="titolo text-[1.375rem]">posti</h1>
             <div className="flex gap-1 rounded-full bg-superficie-2 p-1 text-[0.8125rem]">
