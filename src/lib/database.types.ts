@@ -67,6 +67,8 @@ export type Prodotto = {
 
 export type Profilo = {
   colore: string;
+  /** Colore dei segnaposti dei posti dove è stata solo questa persona */
+  colore_posti: string | null;
   cornice: "scorrimento" | "polaroid";
   creato_il: string;
   email: string;

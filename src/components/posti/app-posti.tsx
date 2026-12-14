@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Camera, Flag, Heart, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Camera, Check, Flag, Heart, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale, Visita } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
@@ -47,6 +47,9 @@ const TIPI: { id: "tutti" | TipoPosto; nome: string }[] = [
   { id: "visitare", nome: "Visitare" },
 ];
 
+/** Colori per chi è stato da solo in un posto: niente verde e blu, che dicono "stati insieme" e "da provare" */
+const COLORI_PERSONA = ["#f08c00", "#e64980", "#7950f2", "#e03131", "#f2b705", "#a0522d", "#d6336c", "#495057"];
+
 const FILTRI: { id: Filtro; nome: string }[] = [
   { id: "tutti", nome: "Tutti" },
   { id: "stati", nome: "Stati" },
@@ -82,11 +85,13 @@ export function AppPosti({
   famigliaId,
   userId,
   membri,
+  coloriPosti,
   iniziali,
 }: {
   famigliaId: string;
   userId: string;
   membri: MembroCasa[];
+  coloriPosti: Record<string, string>;
   iniziali: { posti: Locale[]; visite: Visita[] };
 }) {
   const supabase = useMemo(() => createClient(), []);
@@ -97,6 +102,10 @@ export function AppPosti({
   const [tipo, setTipo] = useState<"tutti" | TipoPosto>("tutti");
   // Telefono: mappa grande, metà e metà, oppure lista a tutto schermo
   const [ampiezza, setAmpiezza] = useState<"mappa" | "meta" | "lista">("meta");
+  const [colori, setColori] = useState(coloriPosti);
+  const [sceltaColori, setSceltaColori] = useState(false);
+  // Colore di ciascuno sulla mappa: quello scelto, altrimenti uno diverso per persona
+  const colorePosti = (id: string) => colori[id] ?? COLORI_PERSONA[Math.max(0, membri.findIndex((m) => m.id === id)) % COLORI_PERSONA.length];
   const [inquadra, setInquadra] = useState(0);
   const [cerca, setCerca] = useState("");
   const [scelto, setScelto] = useState<string | null>(null);
@@ -136,9 +145,11 @@ export function AppPosti({
         const vs = visite.filter((v) => v.posto_id === p.id);
         const chi = new Set(vs.flatMap((v) => (v.presenti?.length ? v.presenti : membri.map((m) => m.id))));
         const m = chi.size === 1 && membri.length > 1 ? membri.find((x) => chi.has(x.id)) : undefined;
-        return { ...p, stato: statoPosto(p.id, visite), solo: m ? { nome: m.nome.split(" ")[0], colore: m.colore } : null };
+        return { ...p, stato: statoPosto(p.id, visite), solo: m ? { nome: m.nome.split(" ")[0], colore: colorePosti(m.id) } : null };
       }),
-    [posti, visite, membri],
+    // colorePosti dipende da colori e membri
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [posti, visite, membri, colori],
   );
 
   const elenco = useMemo(() => {
@@ -366,6 +377,18 @@ export function AppPosti({
                 {x.nome}
               </button>
             ))}
+            {membri.length > 1 ? (
+              <button
+                onClick={() => setSceltaColori(true)}
+                aria-label="I vostri colori sulla mappa"
+                title="I vostri colori sulla mappa"
+                className="anello-focus flex h-10 shrink-0 items-center gap-1 rounded-full bg-superficie-2 px-3 hover:bg-superficie-3"
+              >
+                {membri.map((m) => (
+                  <span key={m.id} className="size-4 rounded-full ring-2 ring-superficie" style={{ background: colorePosti(m.id) }} />
+                ))}
+              </button>
+            ) : null}
           </div>
           </div>
           <ul className="flex flex-col gap-1">
@@ -444,6 +467,58 @@ export function AppPosti({
       </AnimatePresence>
 
       <AnimatePresence>
+        {sceltaColori ? (
+          <Foglio onChiudi={() => setSceltaColori(false)} etichetta="I vostri colori">
+            <div className="flex items-center justify-between">
+              <p className="text-[1.0625rem] font-bold">I vostri colori</p>
+              <button onClick={() => setSceltaColori(false)} aria-label="Chiudi" className="anello-focus grid size-9 place-items-center rounded-full bg-superficie-2 text-tenue hover:text-inchiostro">
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-[0.875rem] text-tenue">I posti dove è stato solo uno di voi prendono il suo colore. Verde e blu restano per «stati insieme» e «da provare».</p>
+            <div className="mt-4 flex flex-col gap-5">
+              {membri.map((m) => {
+                const mio = m.id === userId;
+                return (
+                  <div key={m.id}>
+                    <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
+                      <Avatar nome={m.nome} colore={m.colore} className="size-7" /> {m.nome.split(" ")[0]}
+                      {!mio ? <span className="text-[0.75rem] font-normal text-tenue">· lo sceglie {m.nome.split(" ")[0]}</span> : null}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {COLORI_PERSONA.map((c) => {
+                        const scelto = colorePosti(m.id) === c;
+                        const altro = membri.some((x) => x.id !== m.id && colorePosti(x.id) === c);
+                        return (
+                          <button
+                            key={c}
+                            disabled={!mio || altro}
+                            onClick={async () => {
+                              setColori((x) => ({ ...x, [m.id]: c }));
+                              const { error } = await supabase.from("profili").update({ colore_posti: c }).eq("id", userId);
+                              if (error) avvisa("Non sono riuscito a salvare il colore");
+                            }}
+                            aria-label={c}
+                            aria-pressed={scelto}
+                            className={cn(
+                              "anello-focus grid size-10 place-items-center rounded-full transition",
+                              scelto ? "ring-[3px] ring-inchiostro ring-offset-2" : "",
+                              (!mio || altro) && !scelto ? "opacity-25" : "",
+                              mio && !altro ? "active:scale-90" : "",
+                            )}
+                            style={{ background: c }}
+                          >
+                            {scelto ? <Check className="size-4 text-white" strokeWidth={3} /> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Foglio>
+        ) : null}
         {maschera?.tipo === "posto" ? (
           <MascheraPosto
             key="posto"
@@ -470,6 +545,7 @@ export function AppPosti({
             posto={maschera.posto}
             visita={maschera.visita}
             membri={membri}
+            coloreDi={colorePosti}
             userId={userId}
             famigliaId={famigliaId}
             giaStati={visite.some((v) => v.posto_id === maschera.posto.id)}
@@ -1126,6 +1202,7 @@ function MascheraVisita({
   posto,
   visita,
   membri,
+  coloreDi,
   userId,
   famigliaId,
   fotoAttuale,
@@ -1138,6 +1215,7 @@ function MascheraVisita({
   visita: Visita | null;
   giaStati: boolean;
   membri: MembroCasa[];
+  coloreDi: (id: string) => string;
   userId: string;
   famigliaId: string;
   fotoAttuale: string | null;
@@ -1227,7 +1305,7 @@ function MascheraVisita({
                         "anello-focus flex h-10 items-center gap-2 rounded-full pl-1 pr-3.5 text-[0.875rem] transition",
                         on ? "font-semibold text-inchiostro" : "bg-superficie-2 text-tenue opacity-60",
                       )}
-                      style={on ? { background: `color-mix(in srgb, ${m.colore} 18%, white)`, boxShadow: `inset 0 0 0 1.5px ${m.colore}` } : undefined}
+                      style={on ? { background: `color-mix(in srgb, ${coloreDi(m.id)} 18%, white)`, boxShadow: `inset 0 0 0 1.5px ${coloreDi(m.id)}` } : undefined}
                     >
                       <Avatar nome={m.nome} colore={m.colore} className="size-8" />
                       {m.nome.split(" ")[0]}
