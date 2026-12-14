@@ -129,7 +129,17 @@ export function AppPosti({
     };
   }, [famigliaId, supabase]);
 
-  const punti: PuntoMappa[] = useMemo(() => posti.map((p) => ({ ...p, stato: statoPosto(p.id, visite) })), [posti, visite]);
+  // Chi ci è stato: se in tutte le visite c'era una persona sola, il segnaposto prende il suo colore
+  const punti: PuntoMappa[] = useMemo(
+    () =>
+      posti.map((p) => {
+        const vs = visite.filter((v) => v.posto_id === p.id);
+        const chi = new Set(vs.flatMap((v) => (v.presenti?.length ? v.presenti : membri.map((m) => m.id))));
+        const m = chi.size === 1 && membri.length > 1 ? membri.find((x) => chi.has(x.id)) : undefined;
+        return { ...p, stato: statoPosto(p.id, visite), solo: m ? { nome: m.nome.split(" ")[0], colore: m.colore } : null };
+      }),
+    [posti, visite, membri],
+  );
 
   const elenco = useMemo(() => {
     const ultima = (id: string) => visiteDi(id, visite)[0]?.data ?? "";
@@ -375,6 +385,7 @@ export function AppPosti({
                   >
                     <span
                       className={cn("grid size-12 shrink-0 place-items-center overflow-hidden rounded-[14px]", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}
+                      style={p.solo ? { background: `color-mix(in srgb, ${p.solo.colore} 16%, white)`, color: p.solo.colore } : undefined}
                     >
                       {f ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -390,8 +401,11 @@ export function AppPosti({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{p.nome}</span>
                       <span className="block truncate text-[0.8125rem] text-tenue">{[p.cucina, p.citta, p.prezzo ? "€".repeat(p.prezzo) : null].filter(Boolean).join(" · ")}</span>
-                      <span className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}>
-                        {p.stato === "stati" ? "stati" : p.tipo === "visitare" ? "da visitare" : "da provare"}
+                      <span
+                        className={cn("mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}
+                        style={p.solo ? { background: `color-mix(in srgb, ${p.solo.colore} 16%, white)`, color: p.solo.colore } : undefined}
+                      >
+                        {p.solo ? `solo ${p.solo.nome}` : p.stato === "stati" ? "stati" : p.tipo === "visitare" ? "da visitare" : "da provare"}
                       </span>
                     </span>
                     <span className="shrink-0 text-right text-[0.75rem] text-tenue">
@@ -1133,6 +1147,7 @@ function MascheraVisita({
 }) {
   const [data, setData] = useState(visita?.data ?? new Date().toLocaleDateString("sv-SE"));
   const [voti, setVoti] = useState<Record<string, number>>(visita?.voti ?? {});
+  const [presenti, setPresenti] = useState<string[]>(visita?.presenti?.length ? visita.presenti : membri.map((m) => m.id));
   const [cosa, setCosa] = useState(visita?.cosa ?? "");
   const [note, setNote] = useState(visita?.note ?? "");
   const [file, setFile] = useState<File | null>(null);
@@ -1154,7 +1169,8 @@ function MascheraVisita({
   async function invia(e: FormEvent) {
     e.preventDefault();
     setSalvo(true);
-    const pulite = Object.fromEntries(Object.entries(voti).filter(([, n]) => n > 0));
+    const pulite = Object.fromEntries(Object.entries(voti).filter(([k, n]) => n > 0 && presenti.includes(k)));
+    const tutti = membri.every((m) => presenti.includes(m.id));
     await onSalva(
       {
         id: visita?.id ?? crypto.randomUUID(),
@@ -1162,6 +1178,7 @@ function MascheraVisita({
         posto_id: posto.id,
         data,
         voti: pulite,
+        presenti: tutti ? null : presenti,
         cosa: cosa.trim() || null,
         note: note.trim() || null,
         foto_path: visita?.foto_path ?? null,
@@ -1193,9 +1210,37 @@ function MascheraVisita({
             <input type="date" value={data} max={new Date().toLocaleDateString("sv-SE")} onChange={(e) => setData(e.target.value)} className="campo-linea numeri h-11 text-[1rem] text-inchiostro" />
           </label>
 
+          {/* Chi c'era: i posti visti da uno solo dei due prendono il suo colore sulla mappa */}
+          {membri.length > 1 ? (
+            <div className="flex flex-col gap-1.5">
+              Chi c&apos;era
+              <div className="flex flex-wrap gap-2">
+                {membri.map((m) => {
+                  const on = presenti.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setPresenti((x) => (on ? (x.length > 1 ? x.filter((y) => y !== m.id) : x) : [...x, m.id]))}
+                      className={cn(
+                        "anello-focus flex h-10 items-center gap-2 rounded-full pl-1 pr-3.5 text-[0.875rem] transition",
+                        on ? "font-semibold text-inchiostro" : "bg-superficie-2 text-tenue opacity-60",
+                      )}
+                      style={on ? { background: `color-mix(in srgb, ${m.colore} 18%, white)`, boxShadow: `inset 0 0 0 1.5px ${m.colore}` } : undefined}
+                    >
+                      <Avatar nome={m.nome} colore={m.colore} className="size-8" />
+                      {m.nome.split(" ")[0]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-1">
             Voti
-            {membri.map((m) => (
+            {membri.filter((m) => presenti.includes(m.id)).map((m) => (
               <div key={m.id} className="flex items-center gap-3 border-b border-linea py-1.5 last:border-b-0">
                 <Avatar nome={m.nome} colore={m.colore} className="size-8" />
                 <span className="flex-1 text-[0.9375rem] text-inchiostro">{m.nome.split(" ")[0]}</span>

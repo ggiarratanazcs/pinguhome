@@ -6,12 +6,13 @@ import "leaflet/dist/leaflet.css";
 import type { Locale } from "@/lib/database.types";
 import type { StatoPosto } from "@/lib/posti";
 
-export type PuntoMappa = Locale & { stato: StatoPosto };
+/** solo: il colore di chi ci è stato da solo (i posti dove è stato uno solo dei due) */
+export type PuntoMappa = Locale & { stato: StatoPosto; solo?: { nome: string; colore: string } | null };
 
 const ITALIA: [number, number] = [42.5, 12.5];
 
 function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
-  const colore = p.stato === "stati" ? "var(--eco)" : "#2f6fe0";
+  const colore = p.solo ? p.solo.colore : p.stato === "stati" ? "var(--eco)" : "#2f6fe0";
   // Da visitare: una bandierina; dove mangiare: stella (stati) o cuore (da provare)
   const simbolo =
     p.tipo === "visitare"

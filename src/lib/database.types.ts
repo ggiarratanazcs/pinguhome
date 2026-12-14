@@ -278,6 +278,8 @@ export type Visita = {
   id: string;
   note: string | null;
   posto_id: string;
+  /** Chi c'era (id delle persone); null = tutti e due */
+  presenti: string[] | null;
   voti: Record<string, number>;
 };
 
@@ -311,7 +313,7 @@ export type Database = {
       accantonamenti: Tabella<Accantonamento, Opz<Accantonamento, "automatico" | "chi" | "creato_il" | "data" | "id">>;
       documenti: Tabella<Documento, Opz<Documento, "caricato_da" | "categoria" | "creato_il" | "dimensione" | "id" | "impegno_id" | "note" | "scadenza">>;
       posti: Tabella<Locale, Opz<Locale, "aggiunto_da" | "citta" | "creato_il" | "cucina" | "id" | "indirizzo" | "note" | "prezzo" | "tipo">>;
-      visite: Tabella<Visita, Opz<Visita, "cosa" | "creata_da" | "creata_il" | "data" | "foto_path" | "id" | "note" | "voti">>;
+      visite: Tabella<Visita, Opz<Visita, "cosa" | "creata_da" | "creata_il" | "data" | "foto_path" | "id" | "note" | "presenti" | "voti">>;
       budget: Tabella<Budget, Opz<Budget, "aggiornato_il">>;
       carte: Tabella<Carta, Opz<Carta, "colore" | "creata_da" | "creata_il" | "foto_path" | "formato" | "id" | "titolare">>;
       dispensa: Tabella<Dispensa, Opz<Dispensa, "aggiornata_il" | "id" | "posizione" | "prodotto_id" | "quantita" | "scadenza" | "scorta_minima" | "unita">>;
