@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Camera, Check, Flag, Heart, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { Camera, Check, Flag, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale, Visita } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
@@ -415,10 +415,8 @@ export function AppPosti({
                         <img src={f} alt="" className="size-full object-cover" />
                       ) : p.tipo === "visitare" ? (
                         <Flag className="size-5 fill-current" />
-                      ) : p.stato === "stati" ? (
-                        <Star className="size-5 fill-current" />
                       ) : (
-                        <Heart className="size-5 fill-current" />
+                        <Utensils className="size-5" strokeWidth={2.4} />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -959,7 +957,7 @@ function CercaAggiungi({
                     className="anello-focus flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left hover:bg-superficie-2"
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-[11px]", p.stato === "stati" ? "bg-eco-tenue text-eco" : "bg-[#e3ecfd] text-[#2f6fe0]")}>
-                      {p.tipo === "visitare" ? <Flag className="size-4 fill-current" /> : p.stato === "stati" ? <Star className="size-4 fill-current" /> : <Heart className="size-4 fill-current" />}
+                      {p.tipo === "visitare" ? <Flag className="size-4 fill-current" /> : <Utensils className="size-4" strokeWidth={2.4} />}
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{p.nome}</span>

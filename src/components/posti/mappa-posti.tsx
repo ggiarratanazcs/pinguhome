@@ -13,13 +13,11 @@ const ITALIA: [number, number] = [42.5, 12.5];
 
 function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
   const colore = p.solo ? p.solo.colore : p.stato === "stati" ? "var(--eco)" : "#2f6fe0";
-  // Da visitare: una bandierina; dove mangiare: stella (stati) o cuore (da provare)
+  // Da visitare: una bandierina; dove mangiare: forchetta e coltello (il colore dice se ci siete stati)
   const simbolo =
     p.tipo === "visitare"
       ? '<path d="M6 21V4h9l1 2h4v9h-6l-1-2H8v8z" fill="#fff"/>'
-      : p.stato === "stati"
-      ? '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#fff"/>'
-      : '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z" fill="#fff"/>';
+      : '<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></g>';
   const lato = scelto ? 42 : 32;
   const nome = scelto ? `<span class="pin-nome">${p.nome.replace(/[<>&]/g, "")}</span>` : "";
   return L.divIcon({
@@ -32,7 +30,8 @@ function icona(L: typeof import("leaflet"), p: PuntoMappa, scelto: boolean) {
 
 /**
  * Mappa di OpenStreetMap con un segnaposto per posto:
- * verde con stella = ci siete stati, blu con cuore = da provare.
+ * forchetta e coltello per mangiare, bandierina per visitare;
+ * verde = ci siete stati, blu = da provare.
  */
 export function MappaPosti({
   punti,
