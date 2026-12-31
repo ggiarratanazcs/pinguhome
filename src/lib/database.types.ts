@@ -269,7 +269,7 @@ export type Locale = {
   tipo: "mangiare" | "visitare";
 };
 
-/** Una volta che ci siete stati: voti è { "<id persona>": 1..5 } */
+/** Una volta che ci siete stati: voti è { "<id persona>": 0,5..5 } */
 export type Visita = {
   cosa: string | null;
   creata_da: string | null;
@@ -285,7 +285,7 @@ export type Visita = {
   voti: Record<string, number>;
 };
 
-/** Un libro della Libreria: voti è { "<id persona>": 1..5 } */
+/** Un libro della Libreria: voti è { "<id persona>": 0,5..5 } */
 export type Libro = {
   aggiunto_da: string | null;
   autore: string | null;

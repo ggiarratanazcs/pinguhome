@@ -7,18 +7,23 @@ export const STANZA = { w: 1920, h: 1080 };
 /** Apertura del camino nella foto */
 export const CAMINO = { x: 1336, y: 500, w: 286, h: 182 };
 
+/** Il mobile intero: è quello che gira su sé stesso. occhio è l'altezza di chi guarda */
+export const MOBILE = { x: 527, w: 736, h: 789, spessore: 78, occhio: 500 };
+/** Il pulsante sul muro, tra la libreria e il camino */
+export const PULSANTE_MURO = { x: 1284, y: 404, w: 30, h: 46 };
+/** I libri appoggiati sul comodino */
+export const COMODINO = { x: 1790, y: 664, w: 140, h: 100 };
+
 const COLONNE = [
   { x: 540, w: 224 },
   { x: 785, w: 222 },
   { x: 1031, w: 220 },
 ];
-// Dove poggiano i libri, dall'alto in basso; l'ultimo ripiano è per quelli da leggere
-const RIPIANI = [193, 343, 494, 637];
-const RIPIANO_DA_LEGGERE = 779;
+// Dove poggiano i libri, dall'alto in basso
+const RIPIANI = [193, 343, 494, 637, 779];
 
-export type Vano = { x: number; w: number; base: number };
-export const VANI_LETTI: Vano[] = RIPIANI.flatMap((base) => COLONNE.map((c) => ({ ...c, base })));
-export const VANI_DA_LEGGERE: Vano[] = COLONNE.map((c) => ({ ...c, base: RIPIANO_DA_LEGGERE }));
+type Vano = { x: number; w: number; base: number };
+const VANI: Vano[] = RIPIANI.flatMap((base) => COLONNE.map((c) => ({ ...c, base })));
 
 export type Dorso = {
   libro: Libro;
@@ -67,7 +72,8 @@ function aspetto(l: Libro) {
 }
 
 /** Mette in fila i libri nei vani; quelli che non ci stanno vanno in una seconda parete, e così via */
-export function disponi(libri: Libro[], vani: Vano[]): Dorso[][] {
+export function disponi(libri: Libro[]): Dorso[][] {
+  const vani = VANI;
   const pareti: Dorso[][] = [];
   let parete: Dorso[] = [];
   let v = 0;

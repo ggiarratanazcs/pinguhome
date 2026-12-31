@@ -18,6 +18,7 @@ const STATI: { id: Libro["stato"]; nome: string }[] = [
 export function MascheraLibro({
   libro,
   oraLetto = false,
+  statoIniziale,
   membri,
   userId,
   famigliaId,
@@ -28,6 +29,8 @@ export function MascheraLibro({
   libro: Libro | null;
   /** Aperta da "Letto" su un libro da leggere */
   oraLetto?: boolean;
+  /** Per un libro nuovo: dipende dal lato della libreria che si sta guardando */
+  statoIniziale: Libro["stato"];
   membri: MembroCasa[];
   userId: string;
   famigliaId: string;
@@ -40,7 +43,7 @@ export function MascheraLibro({
   const [autore, setAutore] = useState(libro?.autore ?? "");
   const [copertina, setCopertina] = useState(libro?.copertina_url ?? null);
   const [pagine, setPagine] = useState(libro?.pagine ?? null);
-  const [stato, setStato] = useState<Libro["stato"]>(oraLetto ? "letto" : libro?.stato ?? "letto");
+  const [stato, setStato] = useState<Libro["stato"]>(oraLetto ? "letto" : libro?.stato ?? statoIniziale);
   const [lettori, setLettori] = useState<string[]>(libro?.stato === "letto" ? (libro.letto_da?.length ? libro.letto_da : membri.map((m) => m.id)) : [userId]);
   const [voti, setVoti] = useState<Record<string, number>>(libro?.voti ?? {});
   const [quando, setQuando] = useState(libro?.stato === "letto" ? libro.letto_il ?? "" : oggi);

@@ -619,7 +619,7 @@ function SchedaPosto({
               <div key={m.id} className="flex items-center justify-between border-t border-linea py-2 text-[0.875rem]">
                 <dt className="text-tenue">{m.nome.split(" ")[0]}</dt>
                 <dd className="flex items-center gap-2">
-                  {media !== null ? <Stelle valore={Math.round(media)} /> : <span className="text-tenue">—</span>}
+                  {media !== null ? <Stelle valore={Math.round(media * 2) / 2} /> : <span className="text-tenue">—</span>}
                 </dd>
               </div>
             );
