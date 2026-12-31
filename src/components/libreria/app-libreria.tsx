@@ -203,9 +203,9 @@ function Stanza({
         style={{ width: STANZA.w, height: STANZA.h, transform: `translate(${x}px, ${y}px) scale(${scala})` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/libreria/spenta.webp" alt="" draggable={false} className="absolute inset-0 size-full max-w-none select-none" />
+        <img src="/libreria/spenta-hd.webp" alt="" draggable={false} className="absolute inset-0 size-full max-w-none select-none" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={luce} src="/libreria/accesa.webp" alt="" draggable={false} className="absolute inset-0 size-full max-w-none select-none" style={{ opacity: 0 }} />
+        <img ref={luce} src="/libreria/accesa-hd.webp" alt="" draggable={false} className="absolute inset-0 size-full max-w-none select-none" style={{ opacity: 0 }} />
         <Camino acceso={acceso} luce={luce} />
         <button
           onClick={premiCamino}

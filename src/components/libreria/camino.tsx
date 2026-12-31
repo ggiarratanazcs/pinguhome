@@ -105,7 +105,7 @@ export function Camino({ acceso, luce }: { acceso: boolean; luce: RefObject<HTML
     const gl = c.getContext("webgl", { alpha: false, antialias: false });
     s.sveglia();
     if (gl) {
-      Promise.all([carica("/libreria/accesa.webp"), carica("/libreria/spenta.webp")])
+      Promise.all([carica("/libreria/accesa-hd.webp"), carica("/libreria/spenta-hd.webp")])
         .then((immagini) => {
           if (finito) return;
           const prog = gl.createProgram()!;
