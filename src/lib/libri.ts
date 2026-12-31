@@ -11,6 +11,10 @@ export const CAMINO = { x: 1336, y: 500, w: 286, h: 182 };
 export const MOBILE = { x: 527, w: 736, h: 789, spessore: 78, occhio: 500 };
 /** Il pulsante sul muro, tra la libreria e il camino */
 export const PULSANTE_MURO = { x: 1284, y: 404, w: 30, h: 46 };
+/** L'interruttore che apre l'elenco, accanto al pulsante */
+export const INTERRUTTORE = { x: 1334, y: 406, w: 62, h: 42 };
+/** La scritta luminosa sopra il camino, quando si vede il retro */
+export const SCRITTA = { x: 1280, y: 236, w: 404 };
 /** I libri appoggiati sul comodino */
 export const COMODINO = { x: 1790, y: 664, w: 140, h: 100 };
 

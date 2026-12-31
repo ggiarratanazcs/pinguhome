@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, List, Pencil, Plus, X, ZoomIn, ZoomOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Libro } from "@/lib/database.types";
 import type { MembroCasa } from "@/lib/sessione";
-import { CAMINO, COMODINO, PULSANTE_MURO, STANZA, disponi, perData } from "@/lib/libri";
+import { CAMINO, COMODINO, INTERRUTTORE, PULSANTE_MURO, SCRITTA, STANZA, disponi, perData } from "@/lib/libri";
 import { Avatar, Pulsante } from "@/components/ui";
 import { Foglio, Stelle } from "@/components/foglio";
 import { cn } from "@/lib/utils";
 import { Camino } from "./camino";
 import { Copertina } from "./copertina";
+import { ElencoLibri } from "./elenco-libri";
 import { DorsoLibro } from "./dorso-libro";
 import { MobileGirevole } from "./mobile-girevole";
 import { MascheraLibro } from "./maschera-libro";
@@ -27,6 +28,8 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
   const [maschera, setMaschera] = useState<{ libro: Libro | null; letto?: boolean } | null>(null);
   // Il lato della libreria che si vede: davanti i letti, dietro quelli da leggere
   const [lato, setLato] = useState<Libro["stato"]>("letto");
+  const [elenco, setElenco] = useState(false);
+  const [filtro, setFiltro] = useState("tutti");
   const [avviso, setAvviso] = useState<string | null>(null);
   const [misura, setMisura] = useState<{ w: number; h: number } | null>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -76,6 +79,7 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
     setMaschera(null);
     // Se il libro va sull'altro lato, la libreria si gira e lo mostra al suo posto
     setScelto(l.stato === lato ? l.id : null);
+    if (l.stato !== lato) setElenco(false);
     setLato(l.stato);
   }
 
@@ -89,13 +93,22 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
 
   const libro = libri.find((l) => l.id === scelto) ?? null;
 
+  const passa = (l: Libro) => {
+    if (filtro === "tutti" || l.stato !== "letto") return true;
+    const chi = l.letto_da?.length ? l.letto_da : membri.map((m) => m.id);
+    return filtro === "insieme" ? chi.length > 1 : chi.includes(filtro);
+  };
+
   return (
     <main ref={area} className="relative hidden h-dvh overflow-hidden bg-[#2a1c10] lg:block">
       {misura ? (
-        <Stanza misura={misura} libri={libri} membri={membri} lato={lato} onGira={() => setLato(lato === "letto" ? "da_leggere" : "letto")} scelto={scelto} onScegli={setScelto} onAggiungi={() => setMaschera({ libro: null })} />
+        <Stanza misura={misura} libri={libri} membri={membri} lato={lato} onGira={() => setLato(lato === "letto" ? "da_leggere" : "letto")} scelto={scelto} filtro={filtro} onFiltro={setFiltro} passa={passa} elenco={elenco} onElenco={() => setElenco(true)} onScegli={setScelto} onAggiungi={() => setMaschera({ libro: null })} />
       ) : null}
 
       <AnimatePresence>
+        {elenco && !libro && !maschera ? (
+          <ElencoLibri key="elenco" lato={lato} libri={libri.filter((l) => l.stato === lato && passa(l))} membri={membri} onScegli={setScelto} onChiudi={() => setElenco(false)} />
+        ) : null}
         {libro && !maschera ? (
           <SchedaLibro
             key="scheda"
@@ -146,6 +159,11 @@ function Stanza({
   lato,
   onGira,
   scelto,
+  filtro,
+  onFiltro,
+  passa,
+  elenco,
+  onElenco,
   onScegli,
   onAggiungi,
 }: {
@@ -155,6 +173,11 @@ function Stanza({
   lato: Libro["stato"];
   onGira: () => void;
   scelto: string | null;
+  filtro: string;
+  onFiltro: (f: string) => void;
+  passa: (l: Libro) => boolean;
+  elenco: boolean;
+  onElenco: () => void;
   onScegli: (id: string) => void;
   onAggiungi: () => void;
 }) {
@@ -167,7 +190,6 @@ function Stanza({
     }
   });
   const [vicino, setVicino] = useState(false);
-  const [filtro, setFiltro] = useState("tutti");
   const [pagine, setPagine] = useState({ letto: 0, da_leggere: 0 });
   // Il lato fermo sul muro: diverso da "lato" finché la libreria sta girando
   const [fermo, setFermo] = useState(lato);
@@ -193,12 +215,6 @@ function Stanza({
     { id: "tutti", nome: "Tutti" },
     ...(membri.length > 1 ? [...membri.map((m) => ({ id: m.id, nome: m.nome.split(" ")[0] })), { id: "insieme", nome: "Insieme" }] : []),
   ];
-  const passa = (l: Libro) => {
-    if (filtro === "tutti" || l.stato !== "letto") return true;
-    const chi = l.letto_da?.length ? l.letto_da : membri.map((m) => m.id);
-    return filtro === "insieme" ? chi.length > 1 : chi.includes(filtro);
-  };
-
   // La foto riempie lo schermo tenendo sempre dentro libreria e camino; da vicino si inquadra solo la libreria
   const { w, h } = misura;
   const piena = Math.max(w / STANZA.w, h / STANZA.h);
@@ -232,6 +248,8 @@ function Stanza({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/libreria/comodino.webp" alt="" draggable={false} className="pointer-events-none absolute max-w-none select-none" style={{ left: COMODINO.x, top: COMODINO.y, width: COMODINO.w, height: COMODINO.h }} />
         <PulsanteMuro premuto={gira} onPremi={onGira} />
+        <Interruttore acceso={elenco} fermo={gira} onPremi={onElenco} />
+        <AnimatePresence>{lato === "da_leggere" ? <Scritta key="scritta" /> : null}</AnimatePresence>
         {gira ? (
           <MobileGirevole key={lato} acceso={acceso} davanti={dorsi(fermo)} dietro={dorsi(lato)} onFermo={() => setFermo(lato)} />
         ) : (
@@ -267,7 +285,7 @@ function Stanza({
               {filtri.map((f) => (
                 <button
                   key={f.id}
-                  onClick={() => setFiltro(f.id)}
+                  onClick={() => onFiltro(f.id)}
                   aria-pressed={filtro === f.id}
                   className={cn("anello-focus h-9 rounded-full px-4 text-[0.875rem] transition-colors", filtro === f.id ? "bg-white font-semibold text-[#2b2118]" : "text-white/85 hover:bg-white/15")}
                 >
@@ -291,6 +309,62 @@ function Stanza({
         </div>
       </div>
     </>
+  );
+}
+
+/** Interruttore da muro: apre l'elenco dei libri del lato che si sta guardando */
+function Interruttore({ acceso, fermo, onPremi }: { acceso: boolean; fermo: boolean; onPremi: () => void }) {
+  return (
+    <button
+      onClick={onPremi}
+      disabled={fermo}
+      aria-label="Elenco dei libri"
+      title="Elenco dei libri"
+      className="group absolute rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      style={{
+        left: INTERRUTTORE.x,
+        top: INTERRUTTORE.y,
+        width: INTERRUTTORE.w,
+        height: INTERRUTTORE.h,
+        background: "linear-gradient(100deg, #2b2723, #1b1815 60%, #131110)",
+        boxShadow: "0 0 0 .6px rgba(255,214,160,.28) inset, 1px 1px 0 rgba(255,220,170,.12) inset, 3px 4px 7px rgba(40,22,8,.55), 1px 1px 2px rgba(30,16,6,.6)",
+      }}
+    >
+      <span aria-hidden className="absolute inset-[6px] overflow-hidden rounded-[2px] bg-[#070605]" style={{ perspective: 90 }}>
+        {/* Il tasto basculante: mezzo in luce e mezzo in ombra, si inclina premendolo */}
+        <span
+          className={cn(
+            "absolute inset-[1px] grid place-items-center rounded-[1.5px] transition-transform duration-150 [transform:rotateX(9deg)] group-active:[transform:rotateX(-9deg)]",
+            acceso && "[transform:rotateX(-9deg)]",
+          )}
+          style={{ background: "linear-gradient(180deg, #e7be74, #c79548 47%, #a87832 50%, #8a5f26)", boxShadow: "0 1px 0 rgba(255,240,205,.7) inset, 0 -1px 0 rgba(60,35,10,.6) inset" }}
+        >
+          <List className="size-[15px] text-[#3a2409]" strokeWidth={2.2} />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** Lettere retroilluminate sul muro: si accendono quando la libreria ha finito di girare */
+function Scritta() {
+  const lettere = "titolo absolute inset-x-0 top-0 block whitespace-nowrap text-center";
+  return (
+    <motion.div
+      className="pointer-events-none absolute select-none"
+      style={{ left: SCRITTA.x, top: SCRITTA.y, width: SCRITTA.w, height: 60, fontSize: 45, lineHeight: "60px" }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: [0, 0.75, 0.25, 0.9, 0.6, 1] }}
+      exit={{ opacity: 0, transition: { duration: 0.35 } }}
+      transition={{ delay: 2.3, duration: 0.9, times: [0, 0.12, 0.24, 0.42, 0.55, 1] }}
+    >
+      {/* La luce che bagna l'intonaco dietro le lettere */}
+      <span aria-hidden className="absolute -inset-x-8 -inset-y-14 mix-blend-soft-light" style={{ background: "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,214,140,.95), transparent)" }} />
+      <span aria-hidden className={cn(lettere, "text-[#ffb54d] opacity-70 blur-[14px]")}>da leggere</span>
+      <span aria-hidden className={cn(lettere, "text-[#ffd48a] blur-[5px]")}>da leggere</span>
+      <span aria-hidden className={cn(lettere, "text-[#fff0cf] blur-[1.6px]")} style={{ WebkitTextStroke: "2.5px #ffe6b4" }}>da leggere</span>
+      <span className={lettere} style={{ color: "#3a2512", textShadow: "0 -.6px 0 rgba(255,225,170,.55)" }}>da leggere</span>
+    </motion.div>
   );
 }
 
