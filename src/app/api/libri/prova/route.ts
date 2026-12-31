@@ -3,7 +3,7 @@ import { cercaLibri } from "@/lib/ricerca-libri";
 export const dynamic = "force-dynamic";
 /** Prova temporanea: ricerche fisse, senza dati della casa */
 export async function GET() {
-  const Q = ["Miss Bee e il giardino avvelenato", "miss bee giard", "gazzola", "il nome della rosa", "l'amica gen", "dune", "Fabbricante di lacrime", "murakami norwegian", "cent'anni di solitudine", "la portalettere"];
+  const Q = ["l'amica gen", "la portalettere", "il nome della rosa", "tutto chiede salv", "zerocalcare", "le otto montagne cognetti"];
   const r = [];
   for (const q of Q) {
     const t = Date.now();
