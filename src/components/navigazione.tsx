@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CreditCard, House, LogOut, MapPinned, PanelLeft, Settings2, ShoppingBasket, Wallet } from "lucide-react";
+import { CalendarCheck, LibraryBig, CreditCard, House, LogOut, MapPinned, PanelLeft, Settings2, ShoppingBasket, Wallet } from "lucide-react";
 import { Mascotte } from "@/components/mascotte";
 import { Marchio } from "@/components/pinguino";
 import { Avatar } from "@/components/ui";
@@ -18,6 +18,8 @@ const VOCI = [
   // Su telefono il Wallet si apre dalla Home
   { href: "/wallet", nome: "Wallet", icona: CreditCard, attiva: true, mobile: false },
   { href: "/posti", nome: "Posti", icona: MapPinned, attiva: true, mobile: false },
+  // Per ora solo su PC
+  { href: "/libreria", nome: "Libreria", icona: LibraryBig, attiva: true, mobile: false },
   { href: "/impostazioni", nome: "Impostazioni", icona: Settings2, attiva: true, mobile: true },
 ] as const;
 

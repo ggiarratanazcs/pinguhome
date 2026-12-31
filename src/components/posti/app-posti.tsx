@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import { Camera, Check, Flag, ImagePlus, Maximize2, Minimize2, Scan, Utensils, Link2, Loader2, LocateFixed, MapPin, Navigation, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
@@ -28,6 +28,7 @@ import {
 import { preparaFile } from "@/lib/scontrini";
 import { useDesktop } from "@/lib/schermo";
 import { Avatar, Pulsante } from "@/components/ui";
+import { Foglio, Stelle } from "@/components/foglio";
 import { CONTENITORE, TestataSezione } from "@/components/testata-sezione";
 import { cn } from "@/lib/utils";
 import type { PuntoMappa } from "./mappa-posti";
@@ -571,24 +572,6 @@ export function AppPosti({
   );
 }
 
-function Stelle({ valore, onCambia, grandi = false }: { valore: number; onCambia?: (n: number) => void; grandi?: boolean }) {
-  return (
-    <span className="flex items-center gap-0.5" role={onCambia ? "radiogroup" : undefined}>
-      {[1, 2, 3, 4, 5].map((n) => {
-        const piena = n <= valore;
-        const s = <Star className={cn(grandi ? "size-7" : "size-3.5", piena ? "fill-becco text-becco" : "text-linea-forte")} strokeWidth={1.6} />;
-        return onCambia ? (
-          <button key={n} type="button" role="radio" aria-checked={valore === n} aria-label={`${n} su 5`} onClick={() => onCambia(valore === n ? 0 : n)} className="anello-focus rounded-md p-0.5 transition active:scale-90">
-            {s}
-          </button>
-        ) : (
-          <span key={n}>{s}</span>
-        );
-      })}
-    </span>
-  );
-}
-
 function SchedaPosto({
   posto,
   visite,
@@ -695,37 +678,6 @@ function SchedaPosto({
 }
 
 /** Foglio che sale dal basso (telefono) o finestra al centro (PC) */
-function Foglio({ children, onChiudi, etichetta, largo = false }: { children: ReactNode; onChiudi: () => void; etichetta: string; largo?: boolean }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onChiudi();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onChiudi]);
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-dorso/45 p-3 backdrop-blur-[2px] sm:items-center"
-      onClick={onChiudi}
-    >
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label={etichetta}
-        onClick={(e) => e.stopPropagation()}
-        initial={{ y: 32 }}
-        animate={{ y: 0 }}
-        exit={{ y: 32 }}
-        transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className={cn("pb-sicuro max-h-[90dvh] w-full overflow-y-auto rounded-[28px] bg-superficie p-5 shadow-2xl sm:pb-5", largo ? "max-w-lg" : "max-w-md")}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
 /** Dal tipo di OpenStreetMap: dove mangiare o da visitare, e il genere */
 function deduciTipo(t: string | null): { tipo?: TipoPosto; genere?: string } {
   if (!t) return {};

@@ -1,0 +1,108 @@
+import type { Libro } from "@/lib/database.types";
+
+export type LibroTrovato = { titolo: string; autore: string | null; pagine: number | null; copertina: string | null };
+
+/** Misure della foto della stanza: tutte le posizioni qui sotto sono in questi punti */
+export const STANZA = { w: 1920, h: 1080 };
+/** Apertura del camino nella foto */
+export const CAMINO = { x: 1336, y: 500, w: 286, h: 182 };
+
+const COLONNE = [
+  { x: 540, w: 224 },
+  { x: 785, w: 222 },
+  { x: 1031, w: 220 },
+];
+// Dove poggiano i libri, dall'alto in basso; l'ultimo ripiano è per quelli da leggere
+const RIPIANI = [193, 343, 494, 637];
+const RIPIANO_DA_LEGGERE = 779;
+
+export type Vano = { x: number; w: number; base: number };
+export const VANI_LETTI: Vano[] = RIPIANI.flatMap((base) => COLONNE.map((c) => ({ ...c, base })));
+export const VANI_DA_LEGGERE: Vano[] = COLONNE.map((c) => ({ ...c, base: RIPIANO_DA_LEGGERE }));
+
+export type Dorso = {
+  libro: Libro;
+  x: number;
+  base: number;
+  w: number;
+  h: number;
+  /** Gradi: l'ultimo libro di un vano mezzo vuoto si appoggia agli altri */
+  inclina: number;
+  tinta: { fondo: string; testo: string };
+  stile: number;
+};
+
+const TINTE = [
+  { fondo: "#efe6d6", testo: "#3b2f25" },
+  { fondo: "#b8573a", testo: "#fbeee0" },
+  { fondo: "#7f9077", testo: "#f7f4ea" },
+  { fondo: "#26364f", testo: "#efe3c8" },
+  { fondo: "#d3a03f", testo: "#33240f" },
+  { fondo: "#23211f", testo: "#ecdfc9" },
+  { fondo: "#f6f1e7", testo: "#a3432b" },
+  { fondo: "#6d2c33", testo: "#f3ddc9" },
+  { fondo: "#3f5f5b", testo: "#f0ead9" },
+  { fondo: "#c9b79c", testo: "#33291f" },
+  { fondo: "#8aa0ad", testo: "#1d2730" },
+  { fondo: "#d98f78", testo: "#3a1d14" },
+];
+
+function impronta(t: string) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+function aspetto(l: Libro) {
+  const n = impronta(l.id);
+  const pagine = l.pagine ?? 160 + (n % 320);
+  return {
+    w: Math.round(Math.min(36, Math.max(18, 14 + pagine / 26))),
+    h: 88 + ((n >>> 5) % 23),
+    tinta: TINTE[(n >>> 10) % TINTE.length],
+    stile: (n >>> 16) % 4,
+  };
+}
+
+/** Mette in fila i libri nei vani; quelli che non ci stanno vanno in una seconda parete, e così via */
+export function disponi(libri: Libro[], vani: Vano[]): Dorso[][] {
+  const pareti: Dorso[][] = [];
+  let parete: Dorso[] = [];
+  let v = 0;
+  let x = 0;
+  for (const libro of libri) {
+    const a = aspetto(libro);
+    if (x + a.w > vani[v].w) {
+      x = 0;
+      v++;
+      if (v === vani.length) {
+        pareti.push(parete);
+        parete = [];
+        v = 0;
+      }
+    }
+    parete.push({ libro, ...a, x: vani[v].x + x, base: vani[v].base, inclina: 0 });
+    x += a.w + 1;
+  }
+  // L'ultimo della fila, se ha spazio, si appoggia agli altri
+  const ultimo = parete.at(-1);
+  if (ultimo && x > 60 && x + 24 < vani[v].w) {
+    ultimo.inclina = -7;
+    ultimo.x += Math.round(ultimo.h * 0.122);
+  }
+  if (parete.length || !pareti.length) pareti.push(parete);
+  return pareti;
+}
+
+/** Dal primo letto all'ultimo; chi non ha la data va in ordine di inserimento */
+export function perData(a: Libro, b: Libro) {
+  return (a.letto_il ?? a.creato_il.slice(0, 10)).localeCompare(b.letto_il ?? b.creato_il.slice(0, 10)) || a.creato_il.localeCompare(b.creato_il);
+}
+
+export async function cercaLibro(q: string, segnale?: AbortSignal): Promise<LibroTrovato[]> {
+  const r = await fetch(`/api/libri/cerca?q=${encodeURIComponent(q)}`, { signal: segnale });
+  if (!r.ok) throw new Error("ricerca");
+  return ((await r.json()) as { risultati: LibroTrovato[] }).risultati;
+}

@@ -285,6 +285,24 @@ export type Visita = {
   voti: Record<string, number>;
 };
 
+/** Un libro della Libreria: voti è { "<id persona>": 1..5 } */
+export type Libro = {
+  aggiunto_da: string | null;
+  autore: string | null;
+  copertina_url: string | null;
+  creato_il: string;
+  famiglia_id: string;
+  id: string;
+  /** Chi l'ha letto (id delle persone); null = tutti */
+  letto_da: string[] | null;
+  letto_il: string | null;
+  note: string | null;
+  pagine: number | null;
+  stato: "letto" | "da_leggere";
+  titolo: string;
+  voti: Record<string, number>;
+};
+
 export type Budget = {
   aggiornato_il: string;
   categoria: string;
@@ -316,6 +334,7 @@ export type Database = {
       documenti: Tabella<Documento, Opz<Documento, "caricato_da" | "categoria" | "creato_il" | "dimensione" | "id" | "impegno_id" | "note" | "scadenza">>;
       posti: Tabella<Locale, Opz<Locale, "aggiunto_da" | "citta" | "creato_il" | "cucina" | "id" | "indirizzo" | "note" | "prezzo" | "tipo">>;
       visite: Tabella<Visita, Opz<Visita, "cosa" | "creata_da" | "creata_il" | "data" | "foto_path" | "id" | "note" | "presenti" | "voti">>;
+      libri: Tabella<Libro, Opz<Libro, "aggiunto_da" | "autore" | "copertina_url" | "creato_il" | "id" | "letto_da" | "letto_il" | "note" | "pagine" | "stato" | "voti">>;
       budget: Tabella<Budget, Opz<Budget, "aggiornato_il">>;
       carte: Tabella<Carta, Opz<Carta, "colore" | "creata_da" | "creata_il" | "foto_path" | "formato" | "id" | "titolare">>;
       dispensa: Tabella<Dispensa, Opz<Dispensa, "aggiornata_il" | "id" | "posizione" | "prodotto_id" | "quantita" | "scadenza" | "scorta_minima" | "unita">>;
