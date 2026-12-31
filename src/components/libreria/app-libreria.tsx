@@ -220,7 +220,9 @@ function Stanza({
   const piena = Math.max(w / STANZA.w, h / STANZA.h);
   const scala = vicino ? Math.max(piena, Math.min((h - 96) / 785, w / 800)) : piena;
   const fuocoX = vicino ? 895 : 1080;
-  const x = Math.min(0, Math.max(w - STANZA.w * scala, w / 2 - fuocoX * scala));
+  const centrata = Math.min(0, Math.max(w - STANZA.w * scala, w / 2 - fuocoX * scala));
+  // Sul retro, se la finestra è stretta, ci si sposta quanto basta per vedere la scritta sopra l'ulivo
+  const x = lato === "da_leggere" ? Math.max(centrata, -(SCRITTA.x - 6) * scala) : centrata;
   const y = vicino ? Math.max(h - STANZA.h * scala, -10 * scala) : 0;
 
   const dorsi = (l: Libro["stato"]) =>
@@ -352,17 +354,17 @@ function Scritta() {
   return (
     <motion.div
       className="pointer-events-none absolute select-none"
-      style={{ left: SCRITTA.x, top: SCRITTA.y, width: SCRITTA.w, height: 60, fontSize: 45, lineHeight: "60px" }}
+      style={{ left: SCRITTA.x, top: SCRITTA.y, width: SCRITTA.w, height: 36, fontSize: 26, lineHeight: "36px" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: [0, 0.75, 0.25, 0.9, 0.6, 1] }}
       exit={{ opacity: 0, transition: { duration: 0.35 } }}
       transition={{ delay: 2.3, duration: 0.9, times: [0, 0.12, 0.24, 0.42, 0.55, 1] }}
     >
       {/* La luce che bagna l'intonaco dietro le lettere */}
-      <span aria-hidden className="absolute -inset-x-8 -inset-y-14 mix-blend-soft-light" style={{ background: "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,214,140,.95), transparent)" }} />
-      <span aria-hidden className={cn(lettere, "text-[#ffb54d] opacity-70 blur-[14px]")}>da leggere</span>
-      <span aria-hidden className={cn(lettere, "text-[#ffd48a] blur-[5px]")}>da leggere</span>
-      <span aria-hidden className={cn(lettere, "text-[#fff0cf] blur-[1.6px]")} style={{ WebkitTextStroke: "2.5px #ffe6b4" }}>da leggere</span>
+      <span aria-hidden className="absolute -inset-x-2 -inset-y-10 mix-blend-soft-light" style={{ background: "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,214,140,.95), transparent)" }} />
+      <span aria-hidden className={cn(lettere, "text-[#ffb54d] opacity-70 blur-[9px]")}>da leggere</span>
+      <span aria-hidden className={cn(lettere, "text-[#ffd48a] blur-[3.2px]")}>da leggere</span>
+      <span aria-hidden className={cn(lettere, "text-[#fff0cf] blur-[1.1px]")} style={{ WebkitTextStroke: "1.7px #ffe6b4" }}>da leggere</span>
       <span className={lettere} style={{ color: "#3a2512", textShadow: "0 -.6px 0 rgba(255,225,170,.55)" }}>da leggere</span>
     </motion.div>
   );
