@@ -18,7 +18,7 @@ const VOCI = [
   // Su telefono il Wallet si apre dalla Home
   { href: "/wallet", nome: "Wallet", icona: CreditCard, attiva: true, mobile: false },
   { href: "/posti", nome: "Posti", icona: MapPinned, attiva: true, mobile: false },
-  // Per ora solo su PC
+  // Su telefono ci si arriva dalla Home
   { href: "/libreria", nome: "Libreria", icona: LibraryBig, attiva: true, mobile: false },
   { href: "/impostazioni", nome: "Impostazioni", icona: Settings2, attiva: true, mobile: true },
 ] as const;
@@ -115,6 +115,7 @@ const TITOLI_MOBILE: [string, string][] = [
   ["/impostazioni", "impostazioni"],
   ["/wallet", "wallet"],
   ["/posti", "posti"],
+  ["/libreria", "libreria"],
 ];
 
 /**
@@ -137,7 +138,8 @@ export function TestataMobile({ casa }: { casa: string }) {
           </Link>
         </div>
       </header>
-      {home ? null : (
+      {/* In Libreria la stanza parte subito sotto la barra */}
+      {home || pathname.startsWith("/libreria") ? null : (
         <div aria-hidden className="h-4 bg-dorso">
           <div className="h-4 rounded-t-[22px] bg-superficie" />
         </div>

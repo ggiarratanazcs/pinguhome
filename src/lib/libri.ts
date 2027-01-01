@@ -116,3 +116,8 @@ export async function cercaLibro(q: string, segnale?: AbortSignal): Promise<Libr
   if (!r.ok) throw new Error("ricerca");
   return ((await r.json()) as { risultati: LibroTrovato[] }).risultati;
 }
+
+/** I quindici vani del mobile, per avvicinarsi a uno scaffale toccandolo */
+export const SCAFFALI = RIPIANI.flatMap((base, riga) => COLONNE.map((c, colonna) => ({ riga, colonna, x: c.x - 10, w: c.w + 22, y: base - 128, h: 142 })));
+/** Il centro di ogni colonna */
+export const CENTRI_COLONNE = [650, 895.5, 1141];

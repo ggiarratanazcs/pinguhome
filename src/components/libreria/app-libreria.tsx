@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, List, Pencil, Plus, X, ZoomIn, ZoomOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,19 +9,20 @@ import type { MembroCasa } from "@/lib/sessione";
 import { CAMINO, COMODINO, INTERRUTTORE, PULSANTE_MURO, SCRITTA, STANZA, disponi, perData } from "@/lib/libri";
 import { Avatar, Pulsante } from "@/components/ui";
 import { Foglio, Stelle } from "@/components/foglio";
+import { useDesktop } from "@/lib/schermo";
 import { cn } from "@/lib/utils";
 import { Camino } from "./camino";
 import { Copertina } from "./copertina";
 import { ElencoLibri } from "./elenco-libri";
 import { DorsoLibro } from "./dorso-libro";
 import { MobileGirevole } from "./mobile-girevole";
+import { StanzaTelefono } from "./stanza-telefono";
 import { MascheraLibro } from "./maschera-libro";
 
 const RICORDO = "uchi-camino";
 
 export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famigliaId: string; userId: string; membri: MembroCasa[]; iniziali: Libro[] }) {
   const supabase = useMemo(() => createClient(), []);
-  const router = useRouter();
   const [libri, setLibri] = useState(iniziali);
   const [scelto, setScelto] = useState<string | null>(null);
   const [maschera, setMaschera] = useState<{ libro: Libro | null; letto?: boolean } | null>(null);
@@ -40,11 +40,6 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setAvviso(null), 2600);
   }, []);
-
-  // La stanza per ora c'è solo su PC
-  useEffect(() => {
-    if (!window.matchMedia("(min-width: 1024px)").matches) router.replace("/");
-  }, [router]);
 
   useEffect(() => {
     const el = area.current;
@@ -100,14 +95,17 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
   };
 
   return (
-    <main ref={area} className="relative hidden h-dvh overflow-hidden bg-[#2a1c10] lg:block">
+    <main>
+      {/* Telefono: riempie lo schermo sotto la barra blu, la pagina non scorre */}
+      <div ref={area} className="fixed inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 overflow-hidden bg-[#1d130b] lg:relative lg:inset-auto lg:h-dvh lg:bg-[#2a1c10]">
       {misura ? (
         <Stanza misura={misura} libri={libri} membri={membri} lato={lato} onGira={() => setLato(lato === "letto" ? "da_leggere" : "letto")} scelto={scelto} filtro={filtro} onFiltro={setFiltro} passa={passa} elenco={elenco} onElenco={() => setElenco(true)} onScegli={setScelto} onAggiungi={() => setMaschera({ libro: null })} />
       ) : null}
+      </div>
 
       <AnimatePresence>
         {elenco && !libro && !maschera ? (
-          <ElencoLibri key="elenco" lato={lato} libri={libri.filter((l) => l.stato === lato && passa(l))} membri={membri} onScegli={setScelto} onChiudi={() => setElenco(false)} />
+          <ElencoLibri key="elenco" lato={lato} libri={libri.filter((l) => l.stato === lato && passa(l))} membri={membri} filtri={lato === "letto" ? filtriPersone(membri) : []} filtro={filtro} onFiltro={setFiltro} onScegli={setScelto} onChiudi={() => setElenco(false)} />
         ) : null}
         {libro && !maschera ? (
           <SchedaLibro
@@ -142,7 +140,7 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             role="status"
-            className="fixed bottom-8 left-1/2 z-[90] -translate-x-1/2 rounded-full bg-dorso px-5 py-3 text-[0.875rem] font-semibold text-su-dorso shadow-xl"
+            className="fixed bottom-28 left-1/2 z-[90] -translate-x-1/2 whitespace-nowrap rounded-full bg-dorso px-5 py-3 text-[0.875rem] font-semibold text-su-dorso shadow-xl lg:bottom-8"
           >
             {avviso}
           </motion.p>
@@ -150,6 +148,11 @@ export function AppLibreria({ famigliaId, userId, membri, iniziali }: { famiglia
       </AnimatePresence>
     </main>
   );
+}
+
+function filtriPersone(membri: MembroCasa[]) {
+  if (membri.length < 2) return [];
+  return [{ id: "tutti", nome: "Tutti" }, ...membri.map((m) => ({ id: m.id, nome: m.nome.split(" ")[0] })), { id: "insieme", nome: "Insieme" }];
 }
 
 function Stanza({
@@ -189,6 +192,7 @@ function Stanza({
       return true;
     }
   });
+  const desktop = useDesktop();
   const [vicino, setVicino] = useState(false);
   const [pagine, setPagine] = useState({ letto: 0, da_leggere: 0 });
   // Il lato fermo sul muro: diverso da "lato" finché la libreria sta girando
@@ -211,10 +215,7 @@ function Stanza({
   const pagina = paginaDi(lato);
   const setPagina = (n: number) => setPagine((p) => ({ ...p, [lato]: n }));
 
-  const filtri = [
-    { id: "tutti", nome: "Tutti" },
-    ...(membri.length > 1 ? [...membri.map((m) => ({ id: m.id, nome: m.nome.split(" ")[0] })), { id: "insieme", nome: "Insieme" }] : []),
-  ];
+  const filtri = filtriPersone(membri);
   // La foto riempie lo schermo tenendo sempre dentro libreria e camino; da vicino si inquadra solo la libreria
   const { w, h } = misura;
   const piena = Math.max(w / STANZA.w, h / STANZA.h);
@@ -228,12 +229,9 @@ function Stanza({
   const dorsi = (l: Libro["stato"]) =>
     lati[l][paginaDi(l)].map((d) => <DorsoLibro key={d.libro.id} d={d} spento={!passa(d.libro)} aperto={scelto === d.libro.id} onApri={() => onScegli(d.libro.id)} />);
 
-  return (
+  const conta = lato === "letto" ? `${letti.length} ${letti.length === 1 ? "libro letto" : "libri letti"}` : `${daLeggere.length} da leggere`;
+  const stanza = (
     <>
-      <div
-        className="absolute left-0 top-0 origin-top-left transition-transform duration-700 ease-[cubic-bezier(.3,.7,.2,1)] motion-reduce:transition-none"
-        style={{ width: STANZA.w, height: STANZA.h, transform: `translate(${x}px, ${y}px) scale(${scala})` }}
-      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/libreria/spenta-hd.webp" alt="" draggable={false} className="absolute inset-0 size-full max-w-none select-none" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -257,6 +255,34 @@ function Stanza({
         ) : (
           dorsi(lato)
         )}
+    </>
+  );
+
+  if (!desktop)
+    return (
+      <StanzaTelefono
+        misura={misura}
+        lato={lato}
+        gira={gira}
+        quanti={lato === "letto" ? conta : String(daLeggere.length)}
+        pagina={pagina}
+        pagine={pareti.length}
+        onPagina={setPagina}
+        onGira={onGira}
+        onElenco={onElenco}
+        onAggiungi={onAggiungi}
+      >
+        {stanza}
+      </StanzaTelefono>
+    );
+
+  return (
+    <>
+      <div
+        className="absolute left-0 top-0 origin-top-left transition-transform duration-700 ease-[cubic-bezier(.3,.7,.2,1)] motion-reduce:transition-none"
+        style={{ width: STANZA.w, height: STANZA.h, transform: `translate(${x}px, ${y}px) scale(${scala})` }}
+      >
+        {stanza}
       </div>
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/60 to-transparent" />
@@ -265,7 +291,7 @@ function Stanza({
         <div className="text-white [text-shadow:0_1px_10px_rgba(0,0,0,.5)]">
           <h1 className="titolo text-[1.75rem]">Libreria</h1>
           <p className="mt-1 text-[0.875rem] text-white/80">
-            {lato === "letto" ? `${letti.length} ${letti.length === 1 ? "libro letto" : "libri letti"}` : `${daLeggere.length} da leggere`}
+            {conta}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -322,7 +348,7 @@ function Interruttore({ acceso, fermo, onPremi }: { acceso: boolean; fermo: bool
       disabled={fermo}
       aria-label="Elenco dei libri"
       title="Elenco dei libri"
-      className="group absolute rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      className="group absolute rounded-[4px] outline-none before:absolute before:-inset-x-[10px] before:-inset-y-5 focus-visible:ring-2 focus-visible:ring-white/80"
       style={{
         left: INTERRUTTORE.x,
         top: INTERRUTTORE.y,
@@ -378,7 +404,7 @@ function PulsanteMuro({ premuto, onPremi }: { premuto: boolean; onPremi: () => v
       disabled={premuto}
       aria-label="Gira la libreria"
       title="Gira la libreria"
-      className="group absolute rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      className="group absolute rounded-[4px] outline-none before:absolute before:-inset-x-[10px] before:-inset-y-5 focus-visible:ring-2 focus-visible:ring-white/80"
       style={{
         left: PULSANTE_MURO.x,
         top: PULSANTE_MURO.y,

@@ -33,6 +33,7 @@ export type DatiHome = {
   carte: { negozio: string; colore: string }[];
   /** Posti: quanti ci siete stati e quanti da provare */
   posti: { stati: number; provare: number };
+  libriLetti: number;
   /** Su PC, accanto alla foto: gli impegni di oggi e domani */
   prossimi: { id: string; titolo: string; data: string; ora: string | null; categoria: string }[];
   oggi: string;
@@ -101,16 +102,20 @@ function ObiettiviHome({ obiettivi, nascoste }: { obiettivi: DatiHome["obiettivi
   );
 }
 
+/** Wallet, Posti e Libreria: su telefono tre riquadri affiancati con il nome sotto, su schermi grandi una riga con i numeri */
+const RIQUADRO =
+  "anello-focus flex min-w-0 flex-col items-center gap-1 rounded-[20px] bg-superficie-2 px-1 py-2 transition hover:bg-superficie-3 active:scale-[0.99] md:flex-row md:gap-4 md:py-3 md:pl-4 md:pr-3 lg:rounded-[24px]";
+
 /** Accesso rapido al Wallet: le prime carte a ventaglio */
 function AccessoWallet({ carte }: { carte: DatiHome["carte"] }) {
   const prime = carte.slice(0, 3);
   return (
     <Link
       href="/wallet"
-      className="anello-focus flex min-w-0 items-center gap-2.5 rounded-[20px] bg-superficie-2 py-2.5 pl-2.5 pr-2 transition hover:bg-superficie-3 active:scale-[0.99] md:gap-4 md:py-3 md:pl-4 md:pr-3 lg:rounded-[24px]"
+      className={RIQUADRO}
     >
-      <span className="relative h-11 w-[3.75rem] shrink-0 md:h-14 md:w-24">
-        <span className="absolute left-0 top-0 h-14 w-24 origin-top-left scale-[0.62] md:scale-100">
+      <span className="relative h-9 w-12 shrink-0 md:h-14 md:w-24">
+        <span className="absolute left-0 top-0 h-14 w-24 origin-top-left scale-50 md:scale-100">
         {prime.length ? (
           prime.map((c, k) => (
             <motion.span
@@ -131,9 +136,9 @@ function AccessoWallet({ carte }: { carte: DatiHome["carte"] }) {
         )}
         </span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="titolo block text-[1rem] md:text-[1.0625rem]">wallet</span>
-        <span className="block truncate text-[0.75rem] text-tenue">{carte.length === 1 ? "1 carta" : `${carte.length} carte`}</span>
+      <span className="min-w-0 md:flex-1">
+        <span className="titolo block text-[0.875rem] md:text-[1.0625rem]">wallet</span>
+        <span className="hidden truncate text-[0.75rem] text-tenue md:block">{carte.length === 1 ? "1 carta" : `${carte.length} carte`}</span>
       </span>
       <ChevronRight className="hidden size-5 shrink-0 text-tenue md:block" />
     </Link>
@@ -145,9 +150,9 @@ function AccessoPosti({ posti }: { posti: DatiHome["posti"] }) {
   return (
     <Link
       href="/posti"
-      className="anello-focus flex min-w-0 items-center gap-2.5 rounded-[20px] bg-superficie-2 py-2.5 pl-2.5 pr-2 transition hover:bg-superficie-3 active:scale-[0.99] md:gap-4 md:py-3 md:pl-4 md:pr-3 lg:rounded-[24px]"
+      className={RIQUADRO}
     >
-      <span className="relative h-11 w-[3.75rem] shrink-0 overflow-hidden rounded-[12px] bg-[#eef0ea] md:h-14 md:w-24 md:rounded-[14px]">
+      <span className="relative h-9 w-[3.25rem] shrink-0 overflow-hidden rounded-[10px] bg-[#eef0ea] md:h-14 md:w-24 md:rounded-[14px]">
         <span className="absolute inset-x-0 top-[55%] h-[5px] -rotate-6 bg-white" />
         <span className="absolute inset-y-0 left-[38%] w-[5px] rotate-6 bg-white" />
         <span className="absolute -bottom-3 -right-3 size-10 rounded-full bg-[#aad3df]" />
@@ -166,11 +171,28 @@ function AccessoPosti({ posti }: { posti: DatiHome["posti"] }) {
           />
         ))}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="titolo block text-[1rem] md:text-[1.0625rem]">posti</span>
-        <span className="block text-[0.75rem] leading-tight text-tenue">
+      <span className="min-w-0 md:flex-1">
+        <span className="titolo block text-[0.875rem] md:text-[1.0625rem]">posti</span>
+        <span className="hidden text-[0.75rem] leading-tight text-tenue md:block">
           {totale ? `${posti.stati} stati · ${posti.provare} da provare` : "ristoranti e locali"}
         </span>
+      </span>
+      <ChevronRight className="hidden size-5 shrink-0 text-tenue md:block" />
+    </Link>
+  );
+}
+
+/** Su PC la Libreria è già nella barra laterale */
+function AccessoLibreria({ letti }: { letti: number }) {
+  return (
+    <Link href="/libreria" className={cn(RIQUADRO, "lg:hidden")}>
+      <span className="relative h-9 w-[3.25rem] shrink-0 overflow-hidden rounded-[10px] bg-[#8a5a2c] md:h-14 md:w-24 md:rounded-[14px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/libreria/miniatura.webp" alt="" className="size-full object-cover" />
+      </span>
+      <span className="min-w-0 md:flex-1">
+        <span className="titolo block text-[0.875rem] md:text-[1.0625rem]">libreria</span>
+        <span className="hidden truncate text-[0.75rem] text-tenue md:block">{letti === 1 ? "1 libro letto" : `${letti} libri letti`}</span>
       </span>
       <ChevronRight className="hidden size-5 shrink-0 text-tenue md:block" />
     </Link>
@@ -343,10 +365,11 @@ export function VistaHome({ dati }: { dati: DatiHome }) {
         </div>
         <div className="lg:flex lg:flex-col lg:gap-4">
           <ObiettiviHome obiettivi={dati.obiettivi} nascoste={nascoste} />
-          {/* Telefono: Wallet e Posti affiancati, così la Home sta tutta nello schermo */}
-          <div className="mt-3 grid max-w-3xl grid-cols-2 gap-3 md:mt-6 lg:mt-0 lg:flex lg:flex-col lg:gap-4">
+          {/* Telefono: i tre riquadri affiancati, così la Home sta tutta nello schermo */}
+          <div className="mt-3 grid max-w-3xl grid-cols-3 gap-2.5 md:mt-6 md:gap-3 lg:mt-0 lg:flex lg:flex-col lg:gap-4">
             <AccessoWallet carte={dati.carte} />
             <AccessoPosti posti={dati.posti} />
+            <AccessoLibreria letti={dati.libriLetti} />
           </div>
         </div>
         </div>

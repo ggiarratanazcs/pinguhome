@@ -48,7 +48,7 @@ export default async function Home() {
     };
   });
 
-  const [{ data: voci }, { data: liste }, { data: dispensa }, { data: spese }, { data: reparti }, { data: impegni }, { data: conto }, { data: movimenti }, { data: righeFoto }, { data: carte }, { data: obiettivi }, { data: accantonamenti }, { data: luoghiMappa }, { data: visiteMappa }] = await Promise.all([
+  const [{ data: voci }, { data: liste }, { data: dispensa }, { data: spese }, { data: reparti }, { data: impegni }, { data: conto }, { data: movimenti }, { data: righeFoto }, { data: carte }, { data: obiettivi }, { data: accantonamenti }, { data: luoghiMappa }, { data: visiteMappa }, { count: libriLetti }] = await Promise.all([
     supabase.from("voci_lista").select("lista_id, presa, urgente").eq("famiglia_id", f),
     supabase.from("liste").select("id, nome, colore").eq("famiglia_id", f).eq("archiviata", false).order("ordine"),
     supabase.from("dispensa").select("posizione").eq("famiglia_id", f),
@@ -70,6 +70,7 @@ export default async function Home() {
     supabase.from("accantonamenti").select("obiettivo_id, importo").eq("famiglia_id", f),
     supabase.from("posti").select("id").eq("famiglia_id", f),
     supabase.from("visite").select("posto_id").eq("famiglia_id", f),
+    supabase.from("libri").select("id", { count: "exact", head: true }).eq("famiglia_id", f).eq("stato", "letto"),
   ]);
   const conVisite = new Set((visiteMappa ?? []).map((v) => v.posto_id));
   // Foto della cornice: ordine casuale a ogni apertura, con link temporanei
@@ -142,6 +143,7 @@ export default async function Home() {
         carte: carte ?? [],
         prossimi,
         oggi,
+        libriLetti: libriLetti ?? 0,
         posti: {
           stati: (luoghiMappa ?? []).filter((p) => conVisite.has(p.id)).length,
           provare: (luoghiMappa ?? []).filter((p) => !conVisite.has(p.id)).length,

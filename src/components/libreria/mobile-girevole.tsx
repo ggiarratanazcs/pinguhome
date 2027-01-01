@@ -13,7 +13,7 @@ function Lato({ acceso, retro = false, children }: { acceso: boolean; retro?: bo
   return (
     <div
       className="absolute inset-0 overflow-hidden"
-      style={{ transform: `${retro ? "rotateY(180deg) " : ""}translateZ(${spessore / 2}px)`, backfaceVisibility: "hidden" }}
+      style={{ transform: `${retro ? "rotateY(180deg) " : ""}translateZ(${spessore / 2}px)`, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
     >
       <div className="absolute top-0" style={{ left: -x, width: STANZA.w, height: STANZA.h }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

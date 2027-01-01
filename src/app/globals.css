@@ -310,7 +310,7 @@ body {
 
 /* Home sul telefono: la foto si accorcia sui telefoni bassi, così tutta la Home entra nello schermo senza scorrere */
 .foto-home {
-  height: calc(clamp(200px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--resto-home, 430px), 340px) + env(safe-area-inset-top));
+  height: calc(clamp(200px, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--resto-home, 438px), 340px) + env(safe-area-inset-top));
 }
 @media (min-width: 768px) {
   .foto-home { height: calc(340px + env(safe-area-inset-top)); }

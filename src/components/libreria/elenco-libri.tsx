@@ -6,6 +6,7 @@ import type { MembroCasa } from "@/lib/sessione";
 import { perData } from "@/lib/libri";
 import { Avatar } from "@/components/ui";
 import { Foglio, Stelle } from "@/components/foglio";
+import { cn } from "@/lib/utils";
 import { Copertina } from "./copertina";
 
 /** I libri di un lato della libreria, uno per riga: gli ultimi in cima */
@@ -13,12 +14,19 @@ export function ElencoLibri({
   lato,
   libri,
   membri,
+  filtri,
+  filtro,
+  onFiltro,
   onScegli,
   onChiudi,
 }: {
   lato: Libro["stato"];
   libri: Libro[];
   membri: MembroCasa[];
+  /** Solo telefono: su PC i filtri sono già nella stanza */
+  filtri: { id: string; nome: string }[];
+  filtro: string;
+  onFiltro: (f: string) => void;
   onScegli: (id: string) => void;
   onChiudi: () => void;
 }) {
@@ -34,6 +42,20 @@ export function ElencoLibri({
           <X className="size-4" />
         </button>
       </div>
+      {filtri.length ? (
+        <div className="mb-2 flex w-fit gap-1 rounded-full bg-superficie-2 p-1 lg:hidden">
+          {filtri.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => onFiltro(f.id)}
+              aria-pressed={filtro === f.id}
+              className={cn("anello-focus h-9 rounded-full px-3.5 text-[0.875rem] transition-colors", filtro === f.id ? "bg-superficie font-semibold shadow-sm" : "text-tenue")}
+            >
+              {f.nome}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <ul className="flex flex-col">
         {ordinati.map((l) => (
           <li key={l.id} className="border-b border-linea last:border-b-0">
